@@ -192,17 +192,32 @@ class DataStore:
         if geo_path.exists():
             self.boundaries = json.loads(geo_path.read_text(encoding="utf-8"))
 
-        # 7. Per-DMA pressure feed status default -----------------------
+        # 7. Per-DMA pressure feed status default (bound to pressure_events + dma_metrics)
+        events_by_dma: Dict[str, List[Dict[str, Any]]] = {}
+        for ev in self.pressure_events:
+            if ev.get("dma_id"):
+                events_by_dma.setdefault(ev["dma_id"], []).append(ev)
+
         for dma_id in self.dma_master:
+            dma_evs = sorted(events_by_dma.get(dma_id, []), key=lambda x: x.get("ts_start") or "")
+            latest_ev = dma_evs[-1] if dma_evs else None
+            last_real = self._last_real_metric(dma_id)
+            last_obs_ts = last_real["ts"] if last_real else self._last_metric_ts(dma_id)
+            next_eta_ts, eta_mins = self._compute_next_eta(last_obs_ts)
             self.pressure_feed_status[dma_id] = {
                 "dma_id": dma_id,
-                "status": "live",
+                "status": (latest_ev.get("feed_status") if latest_ev else None) or "live",
                 "last_live_at": iso_z(REFERENCE_NOW),
                 "delay_minutes": 0,
-                "flags": ["ok"],
-                "last_observation_ts": self._last_metric_ts(dma_id),
+                "flags": list(last_real.get("data_quality_flags", ["ok"])) if last_real else ["ok"],
+                "last_observation_ts": last_obs_ts,
+                "next_expected_at": next_eta_ts,
+                "eta_minutes": eta_mins,
                 "overlay_ts": None,
-                "sensor_id": None,
+                "sensor_id": latest_ev.get("sensor_id") if latest_ev else None,
+                "pressure_kpa": _to_float(latest_ev.get("pressure_kpa")) if latest_ev else None,
+                "event_severity": latest_ev.get("severity") if latest_ev else None,
+                "event_ts": latest_ev.get("ts_start") if latest_ev else None,
             }
 
         return {
@@ -318,6 +333,17 @@ class DataStore:
 
         if append and accepted:
             self.dma_metrics.sort(key=lambda x: (x["dma_id"], x["ts"]))
+            for dma_id in {r["dma_id"] for r in accepted}:
+                cur = self.pressure_feed_status.get(dma_id)
+                if cur is not None:
+                    last_real = self._last_real_metric(dma_id)
+                    last_obs_ts = last_real["ts"] if last_real else self._last_metric_ts(dma_id)
+                    next_eta_ts, eta_mins = self._compute_next_eta(last_obs_ts)
+                    cur["last_observation_ts"] = last_obs_ts
+                    cur["next_expected_at"] = next_eta_ts
+                    cur["eta_minutes"] = eta_mins
+                    if last_real:
+                        cur["flags"] = list(last_real.get("data_quality_flags", ["ok"]))
         return accepted, rejected
 
     # ------------------------------------------------------------------
@@ -453,11 +479,15 @@ class DataStore:
                 status = "stale"
             last_live_at = sensor.get("last_live_at")
             cur = self.pressure_feed_status.get(dma_id, {"dma_id": dma_id})
+            last_obs_ts = self._last_metric_ts(dma_id)
+            next_eta_ts, eta_mins = self._compute_next_eta(last_obs_ts)
             cur.update({
                 "status": status,
                 "last_live_at": last_live_at or cur.get("last_live_at"),
-                "sensor_id": sensor.get("sensor_id"),
-                "last_observation_ts": self._last_metric_ts(dma_id),
+                "sensor_id": sensor.get("sensor_id") or cur.get("sensor_id"),
+                "last_observation_ts": last_obs_ts,
+                "next_expected_at": next_eta_ts,
+                "eta_minutes": eta_mins,
                 "overlay_ts": overlay_ts,
             })
             cur["delay_minutes"] = self._compute_delay_minutes(cur.get("last_live_at"), sensor_now, status)
@@ -487,6 +517,20 @@ class DataStore:
         if not rows:
             rows = [r for r in self.dma_metrics if r["dma_id"] == dma_id]
         return sorted(rows, key=lambda x: x["ts"])[-1] if rows else None
+
+    @staticmethod
+    def _compute_next_eta(last_obs_ts: Optional[str]) -> Tuple[Optional[str], Optional[int]]:
+        if not last_obs_ts:
+            return None, None
+        try:
+            dt = parse_utc(str(last_obs_ts))
+            next_dt = dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+            while next_dt <= REFERENCE_NOW:
+                next_dt += timedelta(days=1)
+            eta_mins = max(0, int((next_dt - REFERENCE_NOW).total_seconds() // 60))
+            return iso_z(next_dt), eta_mins
+        except Exception:
+            return None, None
 
     @staticmethod
     def _compute_delay_minutes(last_live_at: Any, overlay_ts: Any, status: str) -> Optional[int]:

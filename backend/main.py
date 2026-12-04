@@ -694,7 +694,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;paddin
 <span class="lang-switch" aria-label="Language"><button type="button" id="pub-lang-en" onclick="setPubLang('en')">EN</button><button type="button" id="pub-lang-bn" onclick="setPubLang('bn')">বাংলা</button></span>
 </nav></div></header>
 <main><div class="wrap">__BODY__</div></main>
-<footer><div class="wrap"><span data-en="AquaWatch · Water Loss Command, Dhaka · Synthetic data · Suspected loss only · A human decides. No auto-dispatch." data-bn="AquaWatch · ওয়াটার লস কমান্ড, ঢাকা · সিনথেটিক ডেটা · শুধুমাত্র সন্দেহজনক ক্ষতি · মানুষ সিদ্ধান্ত নেয়। কোনো অটো-ডিসপ্যাচ নেই।">AquaWatch · Water Loss Command, Dhaka · Synthetic data · Suspected loss only · A human decides. No auto-dispatch.</span> <a href="/healthz">/healthz</a> · <a href="/api/version">/api/version</a></div></footer>
+<footer><div class="wrap"><span data-en="AquaWatch · Dhaka Water Loss Operations" data-bn="AquaWatch · ঢাকা ওয়াটার লস অপারেশনস">AquaWatch · Dhaka Water Loss Operations</span> · <a href="/healthz">/healthz</a> · <a href="/api/version">/api/version</a></div></footer>
 <script>
 function getPubLang(){try{return JSON.parse(localStorage.getItem('aq_prefs')||'{}').lang||'en'}catch{return 'en'}}
 function applyPubLang(){
@@ -738,7 +738,7 @@ localStorage.setItem('aq_token',j.token);msg.className='msg ok';msg.textContent=
 @app.get("/login", response_class=HTMLResponse)
 def page_login():
     body = """<div class="two"><div>
-<h1>Operator login</h1><p class="lead">The operator console ranks <b>suspected loss</b> for investigation. Sign in to see the queue, evidence, cases, and audit trail. A human decides; nothing is dispatched automatically.</p>
+<h1>Operator login</h1><p class="lead">Sign in to inspect the prioritized DMA queue, telemetry evidence, and active cases.</p>
 <form id="auth"><label>Username<input name="username" autocomplete="username" required></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
 <button class="primary" type="submit">Login</button><div id="msg" class="msg">JWT bearer token · bcrypt-hashed password · role-based authorization.</div></form>
@@ -766,59 +766,58 @@ def page_register():
 def page_public():
     body = """<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
 <div>
-<div class="tag" style="margin-bottom:8px">Water Loss Command · Dhaka · Replay Clock</div>
-<h1 data-en="Water loss, clearly ranked" data-bn="পানির ক্ষতি, স্পষ্টভাবে র‍্যাঙ্ককৃত">Water loss, clearly ranked</h1>
-<p class="lead" data-en="AquaWatch helps a city water utility decide what to investigate first when crews are limited. It fuses imperfect signals, states confidence and data age, and keeps every case human-owned. Suspected loss only — not proof of wrongdoing." data-bn="AquaWatch সীমিত ক্রু নিয়ে কোন এলাকায় আগে তদন্ত করতে হবে তা নির্ধারণে সহায়তা করে। এটি অসম্পূর্ণ সংকেত সমন্বয় করে, আস্থা ও ডেটার বয়স দেখায় এবং প্রতিটি সিদ্ধান্ত মানুষের হাতে রাখে।">AquaWatch helps a city water utility decide what to investigate first when crews are limited. It fuses imperfect signals, states confidence and data age, and keeps every case human-owned. <b>Suspected loss only — not proof of wrongdoing.</b></p>
+<h1 data-en="Dhaka DMA Water Loss Overview" data-bn="ঢাকা ডিএমএ পানির ক্ষতি ওভারভিউ">Dhaka DMA Water Loss Overview</h1>
+<p class="lead" data-en="Live district metered area telemetry, citizen report clustering, and crew investigation status." data-bn="লাইভ ডিএমএ টেলিমেট্রি, নাগরিক অভিযোগ ক্লাস্টারিং এবং ক্রু তদন্তের অবস্থা।">Live district metered area telemetry, citizen report clustering, and crew investigation status.</p>
 </div>
 <div><a href="/login"><button class="primary" data-en="Open Operator Console →" data-bn="অপারেটর কনসোল খুলুন →">Open Operator Console →</button></a></div>
 </div>
 
 <div class="grid">
-<div class="card stat"><div class="k">DMAs ranked</div><div class="v" id="s-dmas">—</div><div class="small muted">from dma_master.csv</div></div>
-<div class="card stat"><div class="k">Feeds live / degraded</div><div class="v" id="s-deg">—</div><div class="small muted">pressure telemetry</div></div>
-<div class="card stat"><div class="k">Review required</div><div class="v" id="s-rev">—</div><div class="small muted">human verification</div></div>
-<div class="card stat"><div class="k">Replay clock (as_of)</div><div class="v" id="s-asof" style="font-size:15px">—</div><div class="small muted" id="s-next">Next daily ETA: 6h</div></div>
+<div class="card stat"><div class="k">DMAs monitored</div><div class="v" id="s-dmas">—</div><div class="small muted">active zones</div></div>
+<div class="card stat"><div class="k">Pressure feeds</div><div class="v" id="s-deg">—</div><div class="small muted">telemetry status</div></div>
+<div class="card stat"><div class="k">Review required</div><div class="v" id="s-rev">—</div><div class="small muted">open checks</div></div>
+<div class="card stat"><div class="k">Latest clock (as_of)</div><div class="v" id="s-asof" style="font-size:15px">—</div><div class="small muted" id="s-next">Next update: —</div></div>
 </div>
 
 <div class="card" style="margin-bottom:14px">
-<h2 style="margin-top:0" data-en="Intelligence & Policy Fusion Architecture" data-bn="ইন্টেলিজেন্স ও পলিসি ফিউশন আর্কিটেকচার">Intelligence & Policy Fusion Architecture</h2>
-<p class="small muted" style="margin-top:0">4 independent CPU roles feed Policy Fusion (<code>fusion-policy-v2.1.0</code>), guarded by staleness &amp; conflict rules before human case review.</p>
-<svg viewBox="0 0 920 210" width="100%" style="display:block;max-width:100%" role="img" aria-label="Policy Fusion architecture diagram">
-  <rect x="10" y="12" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="35" font-size="12" font-weight="600" fill="#111827">01 Temporal / NRW (×0.40)</text>
-  <rect x="10" y="60" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="83" font-size="12" font-weight="600" fill="#111827">02 Hydraulic Stress (×0.25)</text>
-  <rect x="10" y="108" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="131" font-size="12" font-weight="600" fill="#111827">03 Citizen Reports (×0.20)</text>
-  <rect x="10" y="156" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="179" font-size="12" font-weight="600" fill="#111827">04 Impact &amp; SLA (×0.15)</text>
-  <path d="M200 31 L270 95 M200 79 L270 100 M200 127 L270 108 M200 175 L270 115" stroke="#5f6b76" stroke-width="1.6" fill="none"/>
-  <rect x="270" y="60" width="200" height="90" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
-  <text x="288" y="90" font-size="13" font-weight="700" fill="#1d4ed8">Policy Fusion Engine</text>
-  <text x="288" y="110" font-size="11" fill="#111827">Visible weights + artifact check</text>
-  <text x="288" y="128" font-size="11" fill="#5f6b76">Fallback ranker if any role fails</text>
-  <path d="M470 105 L520 105" stroke="#5f6b76" stroke-width="1.8"/>
-  <rect x="520" y="60" width="180" height="90" rx="10" fill="#fff3d6" stroke="#b45309" stroke-width="1.5"/>
-  <text x="536" y="90" font-size="13" font-weight="700" fill="#b45309">Guardrails (F1–F4)</text>
-  <text x="536" y="110" font-size="11" fill="#111827">Stale / offline cap</text>
-  <text x="536" y="128" font-size="11" fill="#5f6b76">Verify-first on report flood</text>
-  <path d="M700 105 L745 105" stroke="#5f6b76" stroke-width="1.8"/>
-  <rect x="745" y="60" width="165" height="90" rx="10" fill="#e8f5ec" stroke="#15803d" stroke-width="1.5"/>
-  <text x="760" y="90" font-size="13" font-weight="700" fill="#15803d">Human Decision</text>
-  <text x="760" y="110" font-size="11" fill="#111827">Assign → Ack → Close</text>
-  <text x="760" y="128" font-size="11" fill="#5f6b76">No auto-dispatch</text>
+<h2 style="margin-top:0" data-en="Signal Fusion Pipeline" data-bn="সিগন্যাল ফিউশন পাইপলাইন">Signal Fusion Pipeline</h2>
+<svg viewBox="0 0 1040 226" width="100%" style="display:block;max-width:100%" role="img" aria-label="Signal Fusion architecture diagram">
+  <rect x="10" y="12" width="210" height="40" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="24" y="36" font-size="12" font-weight="600" fill="#111827">01 Temporal / NRW (×0.40)</text>
+  <rect x="10" y="64" width="210" height="40" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="24" y="88" font-size="12" font-weight="600" fill="#111827">02 Hydraulic Stress (×0.25)</text>
+  <rect x="10" y="116" width="210" height="40" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="24" y="140" font-size="12" font-weight="600" fill="#111827">03 Citizen Reports (×0.20)</text>
+  <rect x="10" y="168" width="210" height="40" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="24" y="192" font-size="12" font-weight="600" fill="#111827">04 Impact &amp; SLA (×0.15)</text>
+  <path d="M220 32 L262 96 M220 84 L262 104 M220 136 L262 114 M220 188 L262 122" stroke="#5f6b76" stroke-width="1.6" fill="none"/>
+  <rect x="262" y="56" width="252" height="106" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="278" y="84" font-size="13.5" font-weight="700" fill="#1d4ed8">Signal Fusion Engine</text>
+  <text x="278" y="103" font-size="11" fill="#111827">Multi-signal ranking</text>
+  <text x="278" y="122" font-size="10.5" fill="#5f6b76">Weighted role scoring</text>
+  <text x="278" y="141" font-size="10.5" fill="#5f6b76">Artifact &amp; surge separation</text>
+  <path d="M514 109 L546 109" stroke="#5f6b76" stroke-width="1.8"/>
+  <rect x="546" y="56" width="234" height="106" rx="10" fill="#fff3d6" stroke="#b45309" stroke-width="1.5"/>
+  <text x="562" y="84" font-size="13.5" font-weight="700" fill="#b45309">Data Guardrails</text>
+  <text x="562" y="103" font-size="11" fill="#111827">Stale / offline confidence cap</text>
+  <text x="562" y="122" font-size="10.5" fill="#5f6b76">Verify-first on report flood</text>
+  <text x="562" y="141" font-size="10.5" fill="#5f6b76">Deterministic fallback ranker</text>
+  <path d="M780 109 L812 109" stroke="#5f6b76" stroke-width="1.8"/>
+  <rect x="812" y="56" width="218" height="106" rx="10" fill="#e8f5ec" stroke="#15803d" stroke-width="1.5"/>
+  <text x="828" y="84" font-size="13.5" font-weight="700" fill="#15803d">Operator Decision</text>
+  <text x="828" y="103" font-size="11" fill="#111827">Assign → Ack → Close</text>
+  <text x="828" y="122" font-size="10.5" fill="#5f6b76">Append-only audit log</text>
+  <text x="828" y="141" font-size="10.5" fill="#5f6b76">Accountable field workflow</text>
 </svg>
 </div>
 
 <div class="two">
 <div class="card"><h2 style="margin-top:0">Data ETA &amp; Telemetry Cadence</h2>
 <ul class="muted small" id="eta-list">
-<li>Loading feed cadence and dataset inventory…</li>
-</ul>
-<div id="summary-note" class="msg">Loading public summary…</div></div>
-<div class="card"><h2 style="margin-top:0">Safety rules &amp; governance</h2><ul class="muted"><li>No auto-dispatch, billing, service, or valve control.</li><li>No wrongdoing verdicts. Connection review is a category, not a finding.</li><li>Confidence is capped when data is stale, missing, estimated, or conflicting.</li><li>Every recommendation carries evidence and an observed-at time.</li></ul></div>
+<li>Loading live feed cadence…</li>
+</ul></div>
+<div class="card"><h2 style="margin-top:0">Live Dataset &amp; Crew Window</h2>
+<ul class="muted small" id="ops-list">
+<li>Loading dataset &amp; crew metrics…</li>
+</ul></div>
 </div>
 
-<h2>How prioritisation works</h2><div class="grid"><div class="card"><b>Temporal / NRW</b><p class="small muted">Night-flow uplift against a 28-day baseline; apparent loss &amp; billing artifact separation.</p></div>
-<div class="card"><b>Hydraulic stress</b><p class="small muted">Pressure events, feed freshness, open work orders &amp; SLA age.</p></div>
-<div class="card"><b>Citizen reports</b><p class="small muted">Raw → unique after TF-IDF + declared dedup; gazetteer landmark resolution.</p></div>
-<div class="card"><b>Impact / constraints</b><p class="small muted">Critical sites (clinics, schools, hospitals), population, and shift crew limits.</p></div></div>
 <script>
 fetch('/api/public/summary').then(r=>r.json()).then(s=>{
   document.getElementById('s-dmas').textContent=s.dmas_ranked;
@@ -826,15 +825,17 @@ fetch('/api/public/summary').then(r=>r.json()).then(s=>{
   document.getElementById('s-deg').textContent=(f.live??'—')+' live / '+s.feeds_degraded+' deg';
   document.getElementById('s-rev').textContent=s.review_required;
   document.getElementById('s-asof').textContent=s.as_of;
-  document.getElementById('s-next').textContent='Next daily ETA: '+(f.next_daily_cadence_utc||'2025-12-02T00:00:00Z');
+  document.getElementById('s-next').textContent='Next daily ETA: '+(f.next_daily_cadence_utc||'—');
   const ds=s.dataset_summary||{}; const cs=s.crew_summary||{};
   document.getElementById('eta-list').innerHTML=
-    '<li><b>Telemetry cadence:</b> Daily 24h UTC rollover (next '+ (f.next_daily_cadence_utc||'00:00Z') +', 6h from as_of)</li>'+
+    '<li><b>Telemetry cadence:</b> Daily 24h UTC rollover (next '+ (f.next_daily_cadence_utc||'—') +')</li>'+
     '<li><b>Pressure feeds:</b> '+ (f.live||0) +' live, '+ (f.stale||0) +' stale, '+ (f.offline||0) +' offline (max delay '+ (f.max_delay_minutes||0) +' min)</li>'+
-    '<li><b>Dataset coverage:</b> '+ (ds.real_metrics||0) +' observed rows + '+ (ds.synthetic_metrics||0) +' 28d synthetic baseline rows</li>'+
-    '<li><b>Active crew shift:</b> '+ (cs.crews_available||0) +'/'+ (cs.crews_total||0) +' available ('+ (cs.jobs_capacity||0) +' jobs · '+ (cs.active_shift||'') +')</li>';
-  document.getElementById('summary-note').textContent=s.note;
-}).catch(()=>{document.getElementById('summary-note').textContent='Summary unavailable. The operator API may still be starting.';});
+    '<li><b>Active shift:</b> '+ (cs.active_shift||'—') +'</li>';
+  document.getElementById('ops-list').innerHTML=
+    '<li><b>Metrics:</b> '+ (ds.real_metrics||0) +' observed rows · '+ (ds.synthetic_metrics||0) +' 28d baseline rows</li>'+
+    '<li><b>Records:</b> '+ (ds.citizen_reports||0) +' citizen reports · '+ (ds.work_orders||0) +' work orders · '+ (ds.pressure_events||0) +' pressure events</li>'+
+    '<li><b>Crew capacity:</b> '+ (cs.crews_available||0) +'/'+ (cs.crews_total||0) +' available ('+ (cs.jobs_capacity||0) +' jobs capacity)</li>';
+}).catch(()=>{document.getElementById('eta-list').innerHTML='<li>Summary unavailable.</li>';});
 </script>"""
     return _public_page("Public overview", body, "public")
 
