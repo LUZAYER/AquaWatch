@@ -10,6 +10,7 @@ AquaWatch fuses telemetry, hydraulic stress, multilingual citizen report NLP, an
 ## Live Links & Pages
 - **Live Production URL:** [https://aquawatch.luzayer.xyz](https://aquawatch.luzayer.xyz)
 - **Public Overview:** `/public` | **Public Infra & AI Architecture:** `/infra` | **About / Privacy / Customize:** `/about`, `/privacy`, `/customize`
+- - **Admin Credentials:** `First Registered User Will Be Admin` 
 - **Operator Console Views:**
   - `00 Overview`: Admin Executive Dashboard, Highest Warning spotlight, Recent Cases & Data, Data ETA & Crew Shift Windows, Priority & Water Balance charts
   - `01 Queue`: Ranked 100-DMA investigation queue with 4 role scores, caveats, 28d Night Flow sparkline, and Bangla alerts
