@@ -82,6 +82,47 @@ def _total_records() -> int:
     )
 
 
+def _sync_all_possible_cases() -> int:
+    """Ensure SQLite cases include all DMA cases, all work-order cases, and ambiguous report triage cases."""
+    items: List[Dict[str, Any]] = []
+    # 1. Per-DMA priority investigation cases
+    for dma_id in store.dma_master:
+        items.append({"case_id": f"CASE-{dma_id}", "dma_id": dma_id, "status": "open", "owner": "unassigned"})
+
+    # 2. All work-order-backed cases (work_orders.csv + scale pack)
+    for wo_id, wo in store.work_orders.items():
+        items.append({
+            "case_id": f"CASE-{wo_id}",
+            "dma_id": wo.get("dma_id") or "UNMAPPED",
+            "status": wo.get("status") or "open",
+            "owner": wo.get("assignee_role") or "unassigned",
+            "created_at": wo.get("opened_at"),
+            "updated_at": wo.get("closed_at") or wo.get("opened_at"),
+            "initial_action": "imported_work_order",
+            "notes": wo.get("notes") or f"{wo.get('type', 'work_order')} ({wo_id})",
+            "resolution_code": wo.get("resolution_code") or None,
+        })
+
+    # 3. Unmapped / ambiguous citizen-report triage cases (by channel)
+    pipeline.role_citizen_reports()
+    ambig_by_chan: Dict[str, int] = {}
+    for r, _dma, ambiguous in pipeline._reports_mapped_rows:
+        if ambiguous:
+            ch = str(r.get("channel") or "unknown")
+            ambig_by_chan[ch] = ambig_by_chan.get(ch, 0) + 1
+    for ch, cnt in ambig_by_chan.items():
+        items.append({
+            "case_id": f"CASE-TRIAGE-{ch.upper()}",
+            "dma_id": "UNMAPPED",
+            "status": "open",
+            "owner": "unassigned",
+            "initial_action": "triage_flagged",
+            "notes": f"{cnt} unmapped/ambiguous citizen report(s) on channel '{ch}' awaiting landmark review",
+        })
+
+    return case_db.sync_initial_cases(items)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     users = init_user_store(str(os.environ.get("AQUAPULSE_AUTH_DB", ROOT / "aquapulse_auth.db")))
@@ -94,10 +135,11 @@ async def lifespan(app: FastAPI):
     logger.info("Baseline loaded (scale=%s): %s", DATA_SCALE_DEFAULT, stats)
     logger.info("Auth secret from env: %s", SECRET_FROM_ENV)
     try:
-        q_warm = pipeline.run_fusion()
-        case_db.ensure_cases_bulk([(f"CASE-{item['dma_id']}", item["dma_id"]) for item in q_warm])
+        added_cases = _sync_all_possible_cases()
+        logger.info("Synced all possible cases (+%s new, total=%s)", added_cases, len(case_db.all_cases()))
+        pipeline.run_fusion()
     except Exception as e:  # noqa: BLE001
-        logger.warning("Startup queue warmup skipped (%s)", e)
+        logger.warning("Startup case/queue warmup skipped (%s)", e)
     yield
 
 
@@ -318,9 +360,87 @@ def get_map(user: dict = Depends(get_current_user)):
 # ------------------------------------------------------------------
 # Case workflow (human-owned + audit)
 # ------------------------------------------------------------------
+def _case_kind(case_id: str) -> str:
+    if case_id.startswith("CASE-WO-"):
+        return "wo"
+    if case_id.startswith("CASE-TRIAGE-"):
+        return "triage"
+    return "dma"
+
+
 @app.get("/api/cases")
-def list_cases(user: dict = Depends(get_current_user)):
-    return {"cases": case_db.all_cases()}
+def list_cases(
+    q: str | None = None,
+    status: str | None = None,
+    kind: str | None = None,
+    dma_id: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+    user: dict = Depends(get_current_user),
+):
+    all_rows = case_db.all_cases()
+    status_counts: Dict[str, int] = {}
+    kind_counts: Dict[str, int] = {"dma": 0, "wo": 0, "triage": 0}
+    for c in all_rows:
+        st = c.get("status") or "open"
+        status_counts[st] = status_counts.get(st, 0) + 1
+        k = _case_kind(c["case_id"])
+        kind_counts[k] = kind_counts.get(k, 0) + 1
+
+    # Enrich with priority score from current fusion ranking for clean sorting
+    ranked = pipeline.run_fusion()
+    score_by_dma = {it["dma_id"]: it.get("priority_score", 0.0) for it in ranked}
+    name_by_dma = {it["dma_id"]: it.get("dma_name", "") for it in ranked}
+
+    q_l = (q or "").strip().lower()
+    st_f = (status or "").strip().lower()
+    kind_f = (kind or "").strip().lower()
+    dma_f = (dma_id or "").strip()
+
+    filtered = []
+    for c in all_rows:
+        ck = _case_kind(c["case_id"])
+        if kind_f and kind_f != "all" and ck != kind_f:
+            continue
+        if st_f and st_f != "all" and (c.get("status") or "").lower() != st_f:
+            continue
+        if dma_f and c.get("dma_id") != dma_f:
+            continue
+        if q_l:
+            dname = name_by_dma.get(c.get("dma_id") or "", "")
+            audit_txt = " ".join(str(a.get("notes") or "") for a in (c.get("audit") or []))
+            hay = f"{c['case_id']} {c.get('dma_id','')} {dname} {c.get('status','')} {c.get('owner','')} {audit_txt}".lower()
+            if q_l not in hay:
+                continue
+        filtered.append(c)
+
+    # Sort: active (non-closed) & highest DMA priority first, then most recently updated
+    filtered.sort(
+        key=lambda c: (
+            0 if c.get("status") != "closed" else 1,
+            -float(score_by_dma.get(c.get("dma_id") or "", 0.0)),
+            c["case_id"],
+        )
+    )
+
+    if limit is not None:
+        safe_limit = max(1, min(limit, 500))
+        safe_offset = max(0, offset)
+        page = filtered[safe_offset:safe_offset + safe_limit]
+    else:
+        safe_limit = len(filtered)
+        safe_offset = 0
+        page = filtered
+
+    return {
+        "total": len(all_rows),
+        "filtered_total": len(filtered),
+        "status_counts": status_counts,
+        "kind_counts": kind_counts,
+        "limit": safe_limit,
+        "offset": safe_offset,
+        "cases": page,
+    }
 
 
 @app.get("/api/cases/export")
@@ -388,6 +508,19 @@ def replay_scenario(scenario_id: str, user: dict = Depends(require_role(*SCENARI
         res = store.replay_scenario(scenario_id)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=str(e))
+    if res.get("scenario") == "b":
+        _sync_all_possible_cases()
+    elif res.get("scenario") == "e" and isinstance(res.get("work_order"), dict):
+        wo = res["work_order"]
+        case_db.sync_work_order_update(
+            case_id=f"CASE-{wo['wo_id']}",
+            dma_id=wo.get("dma_id") or "UNMAPPED",
+            status=wo.get("status") or "closed",
+            owner=wo.get("assignee_role") or "unassigned",
+            closed_at=wo.get("closed_at") or iso_z(REFERENCE_NOW),
+            resolution_code=wo.get("resolution_code"),
+            notes=wo.get("notes") or "Closed via Scenario E",
+        )
     SCENARIO_REPLAYS.labels(res["scenario"]).inc()
     logger.info("Scenario replayed: %s", res)
     return {"ok": True, "result": res, "active_scenarios": store.active_scenarios}
@@ -398,6 +531,7 @@ def reset_baseline(user: dict = Depends(require_role(*SCENARIO_PERMISSION))):
     pipeline.disabled_roles.clear()
     stats = store.load_baseline(scale=store.dataset_scale)
     case_db.reset()
+    _sync_all_possible_cases()
     logger.info("Reset to baseline (scale=%s)", store.dataset_scale)
     return {"ok": True, "stats": stats, "dataset_mode": store.dataset_scale}
 
@@ -410,6 +544,7 @@ def switch_dataset_mode(mode: str, user: dict = Depends(require_role(*SCENARIO_P
     pipeline.disabled_roles.clear()
     stats = store.load_baseline(scale=m)
     case_db.reset()
+    _sync_all_possible_cases()
     logger.info("Switched dataset mode to %s: %s", m, stats)
     return {"ok": True, "dataset_mode": m, "total_records": _total_records(), "stats": stats}
 
@@ -1045,6 +1180,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;paddin
 <a class="brand" href="/public"><span class="mark">◉</span>AquaWatch</a>
 <nav>
 <a href="/public" class="__PUBLIC__" data-en="Overview" data-bn="সংক্ষিপ্ত বিবরণ">Overview</a>
+<a href="/infra" class="__INFRA__" data-en="Infra & AI" data-bn="ইনফ্রা ও এআই">Infra &amp; AI</a>
 <a href="/about" class="__ABOUT__" data-en="About" data-bn="সম্পর্কে">About</a>
 <a href="/privacy" class="__PRIVACY__" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a>
 <a href="/customize" class="__CUSTOMIZE__" data-en="Customize" data-bn="কাস্টমাইজ">Customize</a>
@@ -1054,7 +1190,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;paddin
 <span class="lang-switch" aria-label="Language"><button type="button" id="pub-lang-en" onclick="setPubLang('en')">EN</button><button type="button" id="pub-lang-bn" onclick="setPubLang('bn')">বাংলা</button></span>
 </nav></div></header>
 <main><div class="wrap">__BODY__</div></main>
-<footer><div class="wrap"><span data-en="AquaWatch · Dhaka Water Loss Operations" data-bn="AquaWatch · ঢাকা ওয়াটার লস অপারেশনস">AquaWatch · Dhaka Water Loss Operations</span> · <a href="/healthz">/healthz</a> · <a href="/api/version">/api/version</a></div></footer>
+<footer><div class="wrap"><span data-en="AquaWatch · Dhaka Water Loss Operations" data-bn="AquaWatch · ঢাকা ওয়াটার লস অপারেশনস">AquaWatch · Dhaka Water Loss Operations</span> · <a href="https://aquawatch.luzayer.xyz" target="_blank" rel="noopener noreferrer">aquawatch.luzayer.xyz</a> · <a href="/healthz">/healthz</a> · <a href="/api/version">/api/version</a></div></footer>
 <script>
 function getPubLang(){try{return JSON.parse(localStorage.getItem('aq_prefs')||'{}').lang||'en'}catch{return 'en'}}
 function applyPubLang(){
@@ -1078,7 +1214,7 @@ def _public_page(title: str, body: str, active: str = "") -> HTMLResponse:
     html = (_PUBLIC_SHELL
             .replace("__TITLE__", title)
             .replace("__BODY__", body))
-    for key in ("public", "about", "privacy", "customize", "login", "register"):
+    for key in ("public", "infra", "about", "privacy", "customize", "login", "register"):
         html = html.replace(f"__{key.upper()}__", "on" if key == active else "")
     return HTMLResponse(html)
 
@@ -1228,3 +1364,92 @@ def page_customize():
 <div class="two"><div class="card"><h2 style="margin-top:0">Options</h2><ul class="muted"><li><b>Language</b> — English-first with Bangla alert text; UI labels can switch to বাংলা.</li><li><b>Theme</b> — light or dark, no gradients.</li><li><b>Density</b> — comfortable or compact rows.</li><li><b>Default map</b> — schematic SVG, 3D score view, or Google Maps when configured.</li></ul><p class="small muted">Sign in and open <b>System → Customization</b> to save changes for your account. `GET/PUT /api/prefs` is the API.</p></div>
 <div class="card"><h2 style="margin-top:0">Design constraints</h2><ul class="muted"><li>No gradient or decorative color; status is always icon + text.</li><li>Tabular numerals for scores and timestamps.</li><li>Keyboard shortcuts 1–5 switch Queue, Map, Cases, Reports, System.</li><li>Bangla alert text appears wherever an alert is shown.</li></ul><p><a class="tag" href="/login">Sign in to customize</a></p></div></div>"""
     return _public_page("Customization", body, "customize")
+
+
+@app.get("/infra", response_class=HTMLResponse)
+def page_infra():
+    body = """<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div>
+<h1 data-en="Infrastructure, Models & NLP Pipeline" data-bn="অবকাঠামো, মডেল ও এনএলপি পাইপলাইন">Infrastructure, Models &amp; NLP Pipeline</h1>
+<p class="lead" data-en="CPU-only multi-signal architecture combining temporal CUSUM anomaly detection, hydraulic stress, multilingual TF-IDF + gazetteer NLP, and multi-criteria impact ranking." data-bn="সিপিইউ-ভিত্তিক মাল্টি-সিগন্যাল আর্কিটেকচার: টেম্পোরাল CUSUM, হাইড্রোলিক চাপ, বহুভাষিক TF-IDF + গেজেটিয়ার NLP এবং প্রভাব র‍্যাঙ্কিং।">CPU-only multi-signal architecture combining temporal CUSUM anomaly detection, hydraulic stress, multilingual TF-IDF + gazetteer NLP, and multi-criteria impact ranking.</p>
+</div>
+<div><a href="https://aquawatch.luzayer.xyz" target="_blank" rel="noopener noreferrer"><button type="button">aquawatch.luzayer.xyz ↗</button></a> <a href="/login"><button class="primary">Open Operator Console →</button></a></div>
+</div>
+
+<div class="grid">
+<div class="card stat"><div class="k">Compute Runtime</div><div class="v" style="font-size:16px">CPU Only</div><div class="small muted">Python 3.11 · FastAPI · Docker</div></div>
+<div class="card stat"><div class="k">Intelligence Roles</div><div class="v" style="font-size:16px">4 Roles + Fusion</div><div class="small muted">weights 0.40 / 0.25 / 0.20 / 0.15</div></div>
+<div class="card stat"><div class="k">Loaded Records</div><div class="v" id="i-records">—</div><div class="small muted" id="i-mode">dataset scale</div></div>
+<div class="card stat"><div class="k">DMAs / Observability</div><div class="v" id="i-dmas">—</div><div class="small muted">/healthz · /readyz · /metrics</div></div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+<h2 style="margin-top:0">System Architecture (Ingest → Roles → Fusion → Storage → Observability)</h2>
+<svg viewBox="0 0 1040 245" width="100%" style="display:block;max-width:100%" role="img" aria-label="AquaWatch end-to-end infrastructure diagram">
+  <rect x="10" y="16" width="195" height="210" rx="10" fill="#f7f8f8" stroke="#c8d0cd"/>
+  <text x="24" y="40" font-size="12.5" font-weight="700" fill="#111827">1. Schema Ingest</text>
+  <text x="24" y="64" font-size="11" fill="#5f6b76">Data_Pack + scale_200k</text>
+  <text x="24" y="84" font-size="11" fill="#5f6b76">Strict JSON-schema checks</text>
+  <text x="24" y="104" font-size="11" fill="#5f6b76">Invalid row reject + log</text>
+  <text x="24" y="124" font-size="11" fill="#5f6b76">Regex PII redaction</text>
+  <text x="24" y="144" font-size="11" fill="#5f6b76">ground_truth_tag quarantine</text>
+  <text x="24" y="164" font-size="11" fill="#5f6b76">Per-DMA dict indexes</text>
+  <path d="M205 120 L236 120" stroke="#5f6b76" stroke-width="1.8"/>
+
+  <rect x="236" y="16" width="235" height="210" rx="10" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="250" y="40" font-size="12.5" font-weight="700" fill="#1d4ed8">2. 4 CPU Models</text>
+  <text x="250" y="66" font-size="11" fill="#111827">Temporal / NRW (0.40)</text>
+  <text x="250" y="83" font-size="10.5" fill="#5f6b76">Median baseline + 5-step CUSUM</text>
+  <text x="250" y="108" font-size="11" fill="#111827">Hydraulic Stress (0.25)</text>
+  <text x="250" y="125" font-size="10.5" fill="#5f6b76">Pressure severity + WO SLA age</text>
+  <text x="250" y="150" font-size="11" fill="#111827">Citizen Report NLP (0.20)</text>
+  <text x="250" y="167" font-size="10.5" fill="#5f6b76">TF-IDF (1,2) + cosine &gt;= 0.65</text>
+  <text x="250" y="192" font-size="11" fill="#111827">Impact Constraints (0.15)</text>
+  <text x="250" y="209" font-size="10.5" fill="#5f6b76">Critical sites + crew shift limits</text>
+  <path d="M471 120 L502 120" stroke="#5f6b76" stroke-width="1.8"/>
+
+  <rect x="502" y="16" width="248" height="210" rx="10" fill="#fff3d6" stroke="#b45309"/>
+  <text x="516" y="40" font-size="12.5" font-weight="700" fill="#b45309">3. Fusion &amp; Guardrails</text>
+  <text x="516" y="66" font-size="11" fill="#111827">F1 Billing Artifact Suppression</text>
+  <text x="516" y="84" font-size="10.5" fill="#5f6b76">Negative apparent loss -&gt; cap 0.25</text>
+  <text x="516" y="108" font-size="11" fill="#111827">F2 Verification-First Conflict</text>
+  <text x="516" y="126" font-size="10.5" fill="#5f6b76">Report flood + flat NF -&gt; conf 0.48</text>
+  <text x="516" y="150" font-size="11" fill="#111827">F3 Per-DMA Degraded Mode</text>
+  <text x="516" y="168" font-size="10.5" fill="#5f6b76">Stale 0.45 / Offline 0.30 conf cap</text>
+  <text x="516" y="192" font-size="11" fill="#111827">F4 Deterministic Fallback</text>
+  <text x="516" y="210" font-size="10.5" fill="#5f6b76">Heuristic ranker when role/fusion fails</text>
+  <path d="M750 120 L781 120" stroke="#5f6b76" stroke-width="1.8"/>
+
+  <rect x="781" y="16" width="248" height="210" rx="10" fill="#e8f5ec" stroke="#15803d"/>
+  <text x="795" y="40" font-size="12.5" font-weight="700" fill="#15803d">4. Storage, UI &amp; Metrics</text>
+  <text x="795" y="66" font-size="11" fill="#111827">SQLite Case &amp; Audit DB</text>
+  <text x="795" y="84" font-size="10.5" fill="#5f6b76">Bulk case sync + append-only log</text>
+  <text x="795" y="108" font-size="11" fill="#111827">SQLite Auth (bcrypt + JWT)</text>
+  <text x="795" y="126" font-size="10.5" fill="#5f6b76">5 RBAC roles + per-user prefs</text>
+  <text x="795" y="150" font-size="11" fill="#111827">FastAPI + GZip + JSON Cache</text>
+  <text x="795" y="168" font-size="10.5" fill="#5f6b76">React SPA + Google Maps + GeoJSON</text>
+  <text x="795" y="192" font-size="11" fill="#111827">Prometheus /metrics &amp; /healthz</text>
+  <text x="795" y="210" font-size="10.5" fill="#5f6b76">Bilingual EN / Bangla alerts</text>
+</svg>
+</div>
+
+<div class="two">
+<div class="card"><h2 style="margin-top:0">Statistical &amp; ML Models</h2><ul class="small muted">
+<li><b>Temporal / NRW (0.40):</b> Per-DMA median baseline (<code>np.median</code> excluding <code>billing_batch</code>), night-flow &amp; inflow % delta, 5-step one-sided CUSUM detector, and negative apparent-loss artifact detection.</li>
+<li><b>Hydraulic Stress (0.25):</b> Severity-weighted pressure events (<code>low=0.12</code>, <code>medium=0.20</code>, <code>high=0.28</code>), open work-order age &amp; SLA decay, and replay-clock staleness.</li>
+<li><b>Impact &amp; Constraints (0.15):</b> Multi-criteria score combining nearby clinics/schools/hospitals, SLA-urgent open work orders (&lt;24h), and active shift crew availability.</li>
+</ul></div>
+<div class="card"><h2 style="margin-top:0">NLP Pipeline (EN / Bangla / Banglish)</h2><ul class="small muted">
+<li><b>TF-IDF + Cosine Dedup:</b> <code>scikit-learn TfidfVectorizer(ngram_range=(1,2), min_df=1)</code> + pairwise cosine similarity <code>&gt;= 0.65</code> + explicit <code>duplicate_of</code> collapsing.</li>
+<li><b>Gazetteer Landmark Resolution:</b> Substring matching against pipe-separated EN/BN/Banglish aliases in <code>landmark_gazetteer</code>; ambiguous/unmatched reports route to triage instead of guessing.</li>
+<li><b>Anti-Viral Cap &amp; Bilingual Alerts:</b> Citizen score capped at <code>0.85</code>; template-bound Bangla explanation reads strictly from stored telemetry fields; regex redacts PII before logs/APIs.</li>
+</ul></div>
+</div>
+<script>
+fetch('/api/public/summary').then(r=>r.json()).then(s=>{
+  document.getElementById('i-records').textContent=(s.total_records||0).toLocaleString();
+  document.getElementById('i-mode').textContent='mode: '+(s.dataset_mode||'—').toUpperCase();
+  document.getElementById('i-dmas').textContent=(s.dmas_ranked||0)+' DMAs';
+}).catch(()=>{});
+</script>"""
+    return _public_page("Infrastructure & AI", body, "infra")

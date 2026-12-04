@@ -250,6 +250,8 @@ class CaseDatabase:
         self.version: int = 0
         self._bulk_cache: Optional[Dict[str, Dict[str, Any]]] = None
         self._bulk_keys: Optional[set[str]] = None
+        self._all_cache_ver: int = -1
+        self._all_cache: List[Dict[str, Any]] = []
 
     # -- helpers -------------------------------------------------------
     def _session(self) -> Session:
@@ -309,15 +311,84 @@ class CaseDatabase:
                 self._bulk_keys = set(existing.keys())
                 return res
 
+    def sync_initial_cases(self, items: List[Dict[str, Any]]) -> int:
+        """Bulk-insert missing cases (DMA, work-order, triage) in a single transaction."""
+        with self._lock:
+            with self._session() as s:
+                existing_ids = {r[0] for r in s.query(CaseORM.case_id).all()}
+                now = _utcnow_iso()
+                added = 0
+                new_cases = []
+                new_audits = []
+                for it in items:
+                    cid = it["case_id"]
+                    if cid in existing_ids:
+                        continue
+                    existing_ids.add(cid)
+                    created = it.get("created_at") or now
+                    updated = it.get("updated_at") or created
+                    st = it.get("status") or "open"
+                    owner = it.get("owner") or "unassigned"
+                    new_cases.append(CaseORM(
+                        case_id=cid, dma_id=it["dma_id"], status=st,
+                        owner=owner, created_at=created, updated_at=updated,
+                    ))
+                    if it.get("initial_action"):
+                        new_audits.append(CaseAuditORM(
+                            case_id=cid, ts=updated, action=it["initial_action"],
+                            status=st, owner=owner, notes=it.get("notes") or "",
+                            resolution_code=it.get("resolution_code"),
+                        ))
+                    added += 1
+                if added:
+                    s.add_all(new_cases)
+                    if new_audits:
+                        s.add_all(new_audits)
+                    s.commit()
+                    self.version += 1
+                    self._bulk_cache = None
+                    self._bulk_keys = None
+                return added
+
     def all_cases(self) -> List[Dict[str, Any]]:
         with self._lock:
+            if self._all_cache_ver == self.version and self._all_cache:
+                return self._all_cache
             with self._session() as s:
                 rows = s.query(CaseORM).order_by(CaseORM.case_id.asc()).all()
                 audits = s.query(CaseAuditORM).order_by(CaseAuditORM.id.asc()).all()
                 by_cid: Dict[str, List[CaseAuditORM]] = {}
                 for a in audits:
                     by_cid.setdefault(a.case_id, []).append(a)
-                return [_case_to_dict(r, by_cid.get(r.case_id, [])) for r in rows]
+                res = [_case_to_dict(r, by_cid.get(r.case_id, [])) for r in rows]
+                self._all_cache = res
+                self._all_cache_ver = self.version
+                return res
+
+    def sync_work_order_update(
+        self, case_id: str, dma_id: str, status: str, owner: str,
+        closed_at: str, resolution_code: Optional[str], notes: str = ""
+    ) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            with self._session() as s:
+                row = s.get(CaseORM, case_id)
+                if row is None:
+                    row = CaseORM(case_id=case_id, dma_id=dma_id, status=status,
+                                  owner=owner, created_at=closed_at, updated_at=closed_at)
+                    s.add(row)
+                else:
+                    row.status = status
+                    row.owner = owner or row.owner
+                    row.updated_at = closed_at
+                s.add(CaseAuditORM(
+                    case_id=case_id, ts=closed_at, action="close" if status == "closed" else "update",
+                    status=status, owner=row.owner, notes=notes or "", resolution_code=resolution_code,
+                ))
+                s.commit()
+                self.version += 1
+                self._bulk_cache = None
+                self._bulk_keys = None
+            return self.get_case(case_id)
 
     def transition(self, case_id: str, action: str, owner: str, notes: str = "",
                    resolution_code: Optional[str] = None) -> Dict[str, Any]:

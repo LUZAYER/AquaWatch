@@ -1,34 +1,69 @@
-# AquaPulse Command — Water Loss & Leak Prioritization Platform
+# AquaWatch (AquaPulse Command) — Water Loss & Leak Prioritization Platform
 
-NeuraHack 2026 Final. CPU-only. 4 intelligence roles + Policy Fusion + deterministic fallback ranker + human-owned case audit + Scenario A–E replay + per-DMA degraded mode + Real Google Maps + bilingual (`EN` / `বাংলা`, English default) evidence-bound explanations + Prometheus observability + Docker Compose + load test.
+**Live Deployment:** [https://aquawatch.luzayer.xyz](https://aquawatch.luzayer.xyz)  
+**Track:** NSUCEC NeuraHack 2026 Final — CPU-Only Multi-Signal Decision Support Platform for City Water Utilities (Dhaka)
 
-## Required Deliverables Index
-1. **Working end-to-end application**: [backend/main.py](backend/main.py), [backend/intelligence.py](backend/intelligence.py), [backend/ingestion.py](backend/ingestion.py), [backend/models.py](backend/models.py), [backend/auth.py](backend/auth.py), [frontend/index.html](frontend/index.html)
-2. **Setup & deployment instructions**: this `README.md`, [docker-compose.yml](docker-compose.yml), [up.sh](up.sh), [down.sh](down.sh), [.env.example](.env.example), [DEMO_CREDENTIALS.md](DEMO_CREDENTIALS.md)
-3. **Architecture diagram**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (plus live SVG diagram on `00 Overview` & `/public`)
-4. **Intelligence roles & validation**: [backend/intelligence.py](backend/intelligence.py), [docs/VALIDATION.md](docs/VALIDATION.md), [tests/test_scenarios.py](tests/test_scenarios.py), [tests/validate.py](tests/validate.py)
-5. **Operator UI**: [frontend/index.html](frontend/index.html) (`00 Overview`, `01 Queue`, `02 Map` with Google Maps/Schematic SVG/3D, `03 Cases`, `04 Reports`, `05 System`)
-6. **Data note & responsible design**: [docs/DATA_NOTE.md](docs/DATA_NOTE.md), [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md)
-7. **Observability evidence**: `/health`, `/healthz`, `/readyz`, `/metrics` (Prometheus counters & histograms), structured PII-redacted logs
-8. **Resilience demonstration**: per-DMA degraded mode (`Scenario C`), role fault switches + `fusion` fallback ranker, `invalid_ingest.csv` 6/6 rejection log, DB read-only fallback
-9. **Load-test method & results**: [scripts/loadtest.py](scripts/loadtest.py), [tests/load_test.py](tests/load_test.py), [docs/LOADTEST.md](docs/LOADTEST.md), [docs/LOAD_TEST_RESULTS.md](docs/LOAD_TEST_RESULTS.md)
-10. **Live demonstration runbook**: [DEMO_CREDENTIALS.md](DEMO_CREDENTIALS.md) & runbook below
+AquaWatch fuses telemetry, hydraulic stress, multilingual citizen report NLP, and critical-site/crew constraints to prioritize suspected non-revenue water (NRW) loss while staying honest under stale, missing, or conflicting data.
 
-## Prerequisites
-Docker + Docker Compose (for the documented launch), **or** Python 3.11+ + pip. No GPU. No hard-coded secrets.
+---
 
-## Launch (one command)
+## Live Links & Pages
+- **Live Production URL:** [https://aquawatch.luzayer.xyz](https://aquawatch.luzayer.xyz)
+- **Public Overview:** `/public` | **Public Infra & AI Architecture:** `/infra` | **About / Privacy / Customize:** `/about`, `/privacy`, `/customize`
+- **Operator Console Views:**
+  - `00 Overview`: Admin Executive Dashboard, Highest Warning spotlight, Recent Cases & Data, Data ETA & Crew Shift Windows, Priority & Water Balance charts
+  - `01 Queue`: Ranked 100-DMA investigation queue with 4 role scores, caveats, 28d Night Flow sparkline, and Bangla alerts
+  - `02 Map`: Real Google Maps (`94` GeoJSON polygons, priority circles, `505` critical sites, geocoded reports, `368` landmarks) + offline Schematic SVG & 3D score views
+  - `03 Cases`: All **`4,608`** human-owned cases (`100` DMA cases + `4,504` work-order cases + `4` unmapped report triage cases) with search, type/status filters, pagination, transitions (`assign → acknowledge → escalate → close`), and JSON/CSV audit export
+  - `04 Reports`: Searchable & paginated citizen report stream (`16,005` EN/BN/Banglish reports) with deduplication & landmark mapping
+  - `05 System`: Component health, telemetry/crew/WO inventory, dataset scale switcher (`200K` / `50K` / `Starter`), Scenarios A–E, fault injection toggles, offline validation accuracy, and RBAC user management
+  - `06 Database`: Live table explorer across all 12 SQLite and Schema Store tables (`200,279` records) with search, DMA filter, pagination, and JSON/CSV export
+  - `07 Infra`: End-to-end architecture diagrams, CPU ML/NLP model breakdown, guardrails, storage topology, and live offline validation accuracy
+
+---
+
+## Architecture, Models & NLP Pipeline
+
+### 1. Four CPU-Friendly Intelligence Roles (`backend/intelligence.py`)
+| Role | Weight | Models & Techniques | Outputs |
+|---|---:|---|---|
+| **01 · Temporal / NRW Anomaly** | `0.40` | Per-DMA median baseline (`np.median`, excluding `billing_batch`) + 5-step one-sided **CUSUM** change-point detector (`max(0, cusum + (nf - base_nf) - 0.03 * base_nf)`) + apparent-loss balance (`inflow_kl - metered_consumption_kl`) | `night_flow_uplift`, `heat_demand_plus_leak`, `billing_artifact` suppression, `stable_baseline`, NRW band (`kL/day`) |
+| **02 · Hydraulic & Asset Stress** | `0.25` | Severity-weighted pressure events (`low=0.12`, `medium=0.20`, `high=0.28`, cap `0.50`) + open work-order SLA age decay + replay-clock freshness | Per-DMA pressure stress score, `feed_status` (`live`/`stale`/`offline`), `delay_minutes` |
+| **03 · Citizen Report NLP** | `0.20` | Multilingual EN/BN/Banglish text handling + `landmark_gazetteer` alias mapping + `scikit-learn TfidfVectorizer(ngram_range=(1,2), min_df=1)` + pairwise `cosine_similarity >= 0.65` + `duplicate_of` collapsing + anti-viral cap (`0.85`) | `raw_count`, `unique_count`, `dup_ratio`, ambiguous report triage flagging |
+| **04 · Impact & Constraints** | `0.15` | Multi-criteria scoring over nearby clinics/hospitals/schools, SLA-urgent open work orders (`<24h`), and shift crew availability | Critical site count, `crew_constrained` flag, available crews |
+
+### 2. Policy Fusion & Guardrails (`fusion-policy-v2.1.0`)
+- **Weighted Score:** `0.40·R1 + 0.25·R2 + 0.20·R3 + 0.15·R4`
+- **F1 (Billing Artifact):** Negative apparent loss + flat inflow (`billing_batch`) suppresses priority (`<= 0.25`) and routes to NRW analyst review.
+- **F2 (Report Flood Conflict):** `>=4` reports with flat SCADA night-flow sets verification-first (`confidence=0.48`, `review_required=True`).
+- **F3 (Per-DMA Degraded Mode):** Stale/offline pressure telemetry caps confidence (`0.45` stale, `0.30` offline) while preserving last known readings and original observation timestamps.
+- **F4 (Role/Fusion Fallback):** Disabled or failing roles fuse remaining signals (`confidence<=0.40`); disabled fusion activates `deterministic_fallback_rank()` (`confidence=0.30`, manual review).
+- **Privacy & Safe Wording:** Regex `PII_PATTERN` redacts phone numbers/emails before logs and APIs; `ground_truth_tag` is stripped on ingest and quarantined strictly for offline evaluation (`backend/validation.py`).
+
+---
+
+## Dataset Scale (`Starter`, `50K`, and `200K / 2 Lacs`)
+`data/Data_Pack/samples/` starter files remain untouched, alongside reproducible extended scale packs:
+- **`scale_200k` (default live mode, `200,279` total loaded records):** `100` DMAs, `170,241` telemetry rows, `16,005` citizen reports, `8,503` pressure events, `4,504` work orders, `505` critical sites, `368` landmarks, `53` crews, `94` GeoJSON polygons. Generated via [scripts/generate_200k_data.py](scripts/generate_200k_data.py).
+- **`scale_50k` (`50,279` total records):** `50` DMAs, `42,241` telemetry rows, `4,005` citizen reports, `2,503` pressure events, `1,204` work orders. Generated via [scripts/generate_50k_data.py](scripts/generate_50k_data.py).
+- Switchable live at `05 System → Dataset scale mode` or `POST /api/dataset/mode/{200k|50k|starter}`.
+
+---
+
+## Quick Start & Deployment
+
+### Docker Compose (Recommended)
 ```bash
 cd aquapulse-command
-# Data_Pack is at data/Data_Pack (schemas, samples, scenarios A-E).
-./up.sh --build   # or: docker compose up --build -d
-# -> http://localhost:8000/            operator console (lands on 00 Overview homepage)
-# -> http://localhost:8000/public      public non-sensitive overview
-# -> http://localhost:8000/healthz     health check
-# -> http://localhost:8000/metrics     Prometheus metrics
+cp .env.example .env   # configure AQUAPULSE_SECRET_KEY & optional GOOGLE_MAPS_API_KEY
+./up.sh --build        # or: docker compose up --build -d
 ```
+- **Local Console:** `http://127.0.0.1:8000/`
+- **Public Pages:** `http://127.0.0.1:8000/public`, `/infra`, `/about`, `/privacy`, `/customize`
+- **Health & Metrics:** `/health`, `/healthz`, `/readyz`, `/metrics` (Prometheus)
+- **Stop:** `./down.sh`
 
-## Launch locally (no Docker)
+### Local Python (No Docker)
 ```bash
 cd aquapulse-command
 python -m venv .venv && source .venv/bin/activate
@@ -36,34 +71,38 @@ pip install -r backend/requirements.txt
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-## Verify health & API
+---
+
+## Verification, Accuracy & Load Test Results
+
+### Run Test & Validation Suite
 ```bash
-curl http://localhost:8000/healthz
-curl http://localhost:8000/api/public/summary | python -m json.tool
-curl http://localhost:8000/metrics | head
-# Authenticated queue check (see DEMO_CREDENTIALS.md):
-TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login -H 'Content-Type: application/json' \
-  -d '{"username":"owner","password":"Sup3rSecret!"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
-curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/queue | python -m json.tool | head -40
+.venv/bin/python tests/test_ingest.py
+.venv/bin/python tests/test_scenarios.py
+.venv/bin/python tests/validate.py
+.venv/bin/python tests/test_50k_scale.py
+.venv/bin/python tests/test_200k_scale.py
+.venv/bin/python scripts/lint_wording.py
+.venv/bin/python tests/load_test.py
 ```
 
-## Tests, Validation & Load Test
-```bash
-python tests/test_ingest.py
-python tests/test_scenarios.py
-python tests/validate.py
-python scripts/lint_wording.py
-python tests/load_test.py        # p50/p95/p99, throughput, error rate @ concurrency 20, 200 req
-```
+### Offline Validation Accuracy (Quarantined `ground_truth_tag`)
+| Suite | Support | Binary Accuracy | Multiclass Accuracy | Precision | Recall | F1 | Billing Artifact Rejection |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `starter` | 9 | 100.0% | 100.00% | 100.0% | 100.0% | 100.0% | 100.0% |
+| `holdout` | 2 | 100.0% | 100.00% | 100.0% | 100.0% | 100.0% | — |
+| `200k` | 101 | 100.0% | 98.02% | 100.0% | 100.0% | 100.0% | 100.0% |
 
-## Live demo runbook (focus B & C; judge picks one; rehearse both)
-1. **Homepage & Overview (`00 Overview`):** Architecture SVG, Data ETA & telemetry cadence, DMA priority & water-balance charts, EN/বাংলা toggle (English default).
-2. **Baseline Queue (`01 Queue`) & Map (`02 Map`):** 4 named roles, visible factors, NRW kL/day band, labeled Night flow vs 28-day baseline chart, real Google Maps with DMA polygons, critical sites, and geocoded citizen reports.
-3. **Case Workflow (`03 Cases`):** select top DMA → assign `CREW-N1` → acknowledge → escalate/close with `resolution_code`; timestamped append-only audit; `GET /api/audit/export`.
-4. **Scenario B (report flood):** `POST /api/scenarios/b/replay` → TF-IDF + `duplicate_of` dedup, gazetteer mapping, raw vs unique counts (`11 -> 7`), `Signal conflict` banner, lowered confidence (`<= 0.48`), verification-first next step. Target `DMA-DHN-003`.
-5. **Scenario C (stale pressure):** `POST /api/scenarios/reset` then `POST /api/scenarios/c/replay` → per-DMA `degraded_mode`: `DMA-GUL-014` stale, `DMA-MDP-007` offline, `DMA-DHN-003` live; last known readings + original timestamps retained; `stale`/`estimated` flags; `delay_minutes`; confidence suppressed; human review.
-6. **Scenarios A, D, E:** `A` (`billing_artifact`, negative apparent loss, not a leak); `D` (`heat_demand_plus_leak` multi-cause); `E` (`WO-8831` closed in audit, owner preserved, metrics normalize, rank refresh).
-7. **Resilience:** `POST /api/resilience/toggle-role/{temporal_nrw|hydraulic_stress|citizen_reports|impact_constraints|fusion}` (role down → fuse remaining + surface gap; fusion down → fallback ranker + manual review); `POST /api/ingest/test-invalid` (`invalid_ingest.csv` 6/6 rejected + logged + PII redacted).
+### Concurrent Load Test (`tests/load_test.py`, `200k` Mode, `100` DMAs)
+- `200` authenticated `GET /api/queue` requests @ concurrency `20`: **`1.24s`**, **`161.0 req/s`**, **`0` errors (`0.00%`)**, **`p50: 99.7 ms`**, **`p95: 126.0 ms`**, **`p99: 130.3 ms`**.
 
-## Safe wording (guardrails)
-Suspected loss; needs verification; unusual pattern. **No** theft/fraud/illegal-use proof; `illegal_connection_review` is review-only; no automatic billing/service change; no valve control; **no auto-dispatch**; human-owned case; **never show high confidence on stale/missing/conflicting data**. No hard-coded secrets. PII redacted in logs. `ground_truth_tag` for offline validation only.
+---
+
+## Documentation Index
+- [docs/ARCHITECTURE_AND_SYNTHETIC_DATA.md](docs/ARCHITECTURE_AND_SYNTHETIC_DATA.md) (with [architecture_diagram.png](docs/architecture_diagram.png) & synthetic dataset samples)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/DATA_NOTE.md](docs/DATA_NOTE.md)
+- [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md)
+- [docs/VALIDATION.md](docs/VALIDATION.md)
+- [docs/LOADTEST.md](docs/LOADTEST.md)
+- [DEMO_CREDENTIALS.md](DEMO_CREDENTIALS.md)

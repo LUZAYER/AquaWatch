@@ -199,6 +199,7 @@ const VIEWS = [
   {id:'reports', n:'04', label:'Reports', bn:'রিপোর্ট'},
   {id:'system', n:'05', label:'System', bn:'সিস্টেম'},
   {id:'db', n:'06', label:'Database', bn:'ডাটাবেস'},
+  {id:'infra', n:'07', label:'Infra', bn:'ইনফ্রা'},
 ];
 const fmtPct = v => `${(v*100).toFixed(0)}%`;
 const confBand = (c, lang='en') => {
@@ -485,17 +486,18 @@ function AuthForm({onAuth, config, onClose}) {
 function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onNavigate, onOpenAuth, lang}) {
   const [sys,setSys]=useState(null);
   const [cases,setCases]=useState([]);
+  const [caseMeta,setCaseMeta]=useState({total:0,status_counts:{},kind_counts:{}});
   const [rejects,setRejects]=useState([]);
   const [users,setUsers]=useState([]);
   useEffect(()=>{
-    if(!token){setSys(null);setCases([]);setRejects([]);setUsers([]);return;}
+    if(!token){setSys(null);setCases([]);setCaseMeta({total:0,status_counts:{},kind_counts:{}});setRejects([]);setUsers([]);return;}
     Promise.all([
       apiJson('/api/system',{},token).catch(()=>null),
-      apiJson('/api/cases',{},token).catch(()=>({cases:[]})),
+      apiJson('/api/cases?limit=25',{},token).catch(()=>({cases:[],total:0,status_counts:{},kind_counts:{}})),
       apiJson('/api/ingest/rejected',{},token).catch(()=>({log:[]})),
       me?.role==='admin' ? apiJson('/api/auth/users',{},token).catch(()=>({users:[]})) : Promise.resolve({users:[]}),
     ]).then(([s,c,r,u])=>{
-      setSys(s); setCases(c?.cases||[]); setRejects(r?.log||[]); setUsers(u?.users||[]);
+      setSys(s); setCases(c?.cases||[]); setCaseMeta({total:c?.total??(c?.cases||[]).length,status_counts:c?.status_counts||{},kind_counts:c?.kind_counts||{}}); setRejects(r?.log||[]); setUsers(u?.users||[]);
     });
   },[token, queue, me?.role]);
   const counts = sys?.dataset_counts || pub?.dataset_summary || {};
@@ -508,7 +510,9 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
   const top = queue[0];
   const totalRawRep = queue.reduce((a,q)=>a+(q.roles?.citizen_reports?.raw_count||0),0);
   const totalUniqRep = queue.reduce((a,q)=>a+(q.roles?.citizen_reports?.unique_count||0),0);
-  const openCases = queue.filter(q=>q.case?.status!=='closed').length;
+  const totalCasesCount = caseMeta.total || queue.length;
+  const closedCasesCount = caseMeta.status_counts?.closed || 0;
+  const openCases = Math.max(0, totalCasesCount - closedCasesCount);
   const top8 = queue.slice(0,8);
   const maxInflow = Math.max(1, ...top8.map(q=>Math.max(q.roles?.temporal_nrw?.latest_inflow_kl||0, q.roles?.temporal_nrw?.latest_metered_kl||0)));
   const qByDma = Object.fromEntries(queue.map(q=>[q.dma_id, q]));
@@ -538,6 +542,7 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
             <button onClick={()=>onNavigate('map')}>{t('Open Google Maps →','গুগল ম্যাপস খুলুন →')}</button>
             <button onClick={()=>onNavigate('cases')}>{t('Manage Cases →','কেস পরিচালনা →')}</button>
             <button onClick={()=>onNavigate('db')}>{t('Database Explorer →','ডাটাবেস ভিউ →')}</button>
+            <button onClick={()=>onNavigate('infra')}>{t('Infra & Models →','ইনফ্রা ও মডেল →')}</button>
             {me?.role==='admin' && <button onClick={()=>onNavigate('system')}>{t('System & Users →','সিস্টেম ও ব্যবহারকারী →')}</button>}
           </> : <>
             <button className="primary" onClick={onOpenAuth}>{t('Sign in to Operator Console →','অপারেটর কনসোলে সাইন ইন করুন →')}</button>
@@ -553,8 +558,8 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
         </div>
         <div className="dataset-box">
           <div className="k">{token ? t('Active cases','সক্রিয় কেস') : t('Crews ready','প্রস্তুত ক্রু')}</div>
-          <div className="v">{token ? `${openCases} / ${queue.length}` : `${cSum.crews_available ?? 1} / ${cSum.crews_total ?? 5}`}</div>
-          <div className="small muted">{token ? `${queue.length - openCases} ${t('closed / resolved','বন্ধ / সমাধানকৃত')}` : `${cSum.jobs_capacity ?? 2} ${t('jobs capacity','কাজের ধারণক্ষমতা')}`}</div>
+          <div className="v">{token ? `${openCases.toLocaleString()} / ${totalCasesCount.toLocaleString()}` : `${cSum.crews_available ?? 1} / ${cSum.crews_total ?? 5}`}</div>
+          <div className="small muted">{token ? `${closedCasesCount.toLocaleString()} ${t('closed / resolved','বন্ধ / সমাধানকৃত')}` : `${cSum.jobs_capacity ?? 2} ${t('jobs capacity','কাজের ধারণক্ষমতা')}`}</div>
         </div>
         <div className="dataset-box">
           <div className="k">{token ? t('Citizen reports','নাগরিক অভিযোগ') : t('Feeds live','লাইভ ফিড')}</div>
@@ -603,7 +608,7 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
     {token && <div className="dash-2">
       <div className="card panel">
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}>
-          <h3 style={{margin:0}}>{t('Recent Cases','সাম্প্রতিক কেস')}</h3>
+          <h3 style={{margin:0}}>{t('Recent Cases','সাম্প্রতিক কেস')} ({totalCasesCount.toLocaleString()})</h3>
           <button className="link small" onClick={()=>onNavigate('cases')}>{t('View all →','সব দেখুন →')}</button>
         </div>
         <div className="table-wrap">
@@ -612,7 +617,7 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
               const q = qByDma[c.dma_id];
               const pCls = priorityClass(q?.priority_score||0);
               return <tr key={c.case_id} onClick={()=>onNavigate('cases')} style={{cursor:'pointer'}}>
-                <td><div className="mono" style={{fontWeight:600}}>{c.dma_id}</div><div className="small muted">{q?.dma_name||c.case_id}</div></td>
+                <td><div className="mono" style={{fontWeight:600}}>{c.case_id}</div><div className="small muted">{c.dma_id}{q?.dma_name?` · ${q.dma_name}`:''}</div></td>
                 <td><span className={`badge ${pCls}`}>{priorityLabel(q?.priority_score||0, lang)} · {((q?.priority_score||0)*100).toFixed(0)}</span></td>
                 <td><span className={`chip ${caseStatusClass(c.status)}`}>{caseStatusIcon(c.status)} {statusLabel(c.status)}</span></td>
                 <td>{c.owner}</td>
@@ -1344,15 +1349,39 @@ function MapView({queue, selected, setSelected, config, prefs, lang}) {
 
 function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
   const [cases,setCases]=useState([]);
+  const [caseMeta,setCaseMeta]=useState({total:0,filtered_total:0,status_counts:{},kind_counts:{}});
   const [sel,setSel]=useState(null);
   const [filterQ,setFilterQ]=useState('');
+  const [kindFilter,setKindFilter]=useState('all');
+  const [statusFilter,setStatusFilter]=useState('all');
+  const [offset,setOffset]=useState(0);
+  const limit = 50;
   const [owner,setOwner]=useState('unassigned');
   const [notes,setNotes]=useState('');
   const [resolution,setResolution]=useState('');
   const [fmt,setFmt]=useState('json');
-  useEffect(()=>{apiJson('/api/cases',{},token).then(j=>{setCases(j.cases||[]); setSel(j.cases?.[0]||null);}).catch(e=>onChanged(e.message,true));},[token]);
+
+  const fetchCases = async (keepId=null) => {
+    const params = new URLSearchParams({limit:String(limit), offset:String(offset), kind:kindFilter, status:statusFilter});
+    if (filterQ.trim()) params.set('q', filterQ.trim());
+    const j = await apiJson(`/api/cases?${params.toString()}`,{},token);
+    const list = j.cases || [];
+    setCases(list);
+    setCaseMeta({
+      total: j.total ?? list.length,
+      filtered_total: j.filtered_total ?? list.length,
+      status_counts: j.status_counts || {},
+      kind_counts: j.kind_counts || {},
+    });
+    setSel(prev => {
+      const targetId = keepId || prev?.case_id;
+      return (targetId && list.find(c=>c.case_id===targetId)) || list[0] || null;
+    });
+  };
+
+  useEffect(()=>{ fetchCases().catch(e=>onChanged(e.message,true)); },[token, offset, kindFilter, statusFilter, filterQ]);
   useEffect(()=>{setOwner(sel?.owner||'unassigned'); setResolution('');},[sel?.case_id]);
-  const reload=async(keep)=>{ const j=await apiJson('/api/cases',{},token); setCases(j.cases||[]); setSel(j.cases.find(c=>c.case_id===keep)||j.cases?.[0]||null); };
+  const reload=async(keep)=>{ await fetchCases(keep); };
   const act=async(action)=>{
     if(action==='close' && !resolution){ onChanged(t('Choose a resolution code before closing','বন্ধ করার আগে একটি রেজোলিউশন কোড বেছে নিন'), true); return; }
     try{
@@ -1370,21 +1399,36 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
   };
   const steps=['open','assigned','acknowledged','in_progress','escalated','closed'];
   const qByDma = Object.fromEntries((queue||[]).map(q=>[q.dma_id, q]));
-  const sortedCases = [...cases]
-    .filter(c => {
-      if (!filterQ.trim()) return true;
-      const s = filterQ.trim().toLowerCase();
-      const q = qByDma[c.dma_id];
-      return c.dma_id.toLowerCase().includes(s) || (q?.dma_name||'').toLowerCase().includes(s) || c.status.toLowerCase().includes(s) || (c.owner||'').toLowerCase().includes(s);
-    })
-    .sort((a,b)=>(qByDma[b.dma_id]?.priority_score||0)-(qByDma[a.dma_id]?.priority_score||0));
   const selQ = sel ? qByDma[sel.dma_id] : null;
+  const kc = caseMeta.kind_counts || {};
   return <div className="sys-layout">
     <div className="card panel">
-      <h3>{t('Cases','কেসসমূহ')} ({sortedCases.length})</h3>
-      <input placeholder={t('Filter cases…','কেস খুঁজুন…')} value={filterQ} onChange={e=>setFilterQ(e.target.value)} style={{marginBottom:8}} />
-      <div className="queue-list" style={{maxHeight:640,overflow:'auto',position:'static'}}>
-        {sortedCases.map(c=>{
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:8}}>
+        <h3 style={{margin:0}}>{t('All Cases','সব কেস')} ({caseMeta.total.toLocaleString()})</h3>
+        <span className="small muted">{caseMeta.filtered_total.toLocaleString()} {t('matching','মিলকৃত')}</span>
+      </div>
+      <div className="chips" style={{marginTop:0,marginBottom:8}}>
+        <span className="chip info">DMA: {(kc.dma||0).toLocaleString()}</span>
+        <span className="chip ok">WO: {(kc.wo||0).toLocaleString()}</span>
+        <span className="chip warn">Triage: {(kc.triage||0).toLocaleString()}</span>
+      </div>
+      <div className="stack" style={{gap:6,marginBottom:8}}>
+        <input placeholder={t('Search CASE-ID, DMA, owner, note…','কেস আইডি, ডিএমএ বা মালিক খুঁজুন…')} value={filterQ} onChange={e=>{setOffset(0);setFilterQ(e.target.value);}} />
+        <div className="toolbar" style={{gap:6}}>
+          <select value={kindFilter} onChange={e=>{setOffset(0);setKindFilter(e.target.value);}} style={{flex:1}}>
+            <option value="all">{t('All types','সব ধরন')} ({caseMeta.total.toLocaleString()})</option>
+            <option value="dma">{t('DMA cases','ডিএমএ কেস')} ({kc.dma||0})</option>
+            <option value="wo">{t('Work orders','ওয়ার্ক অর্ডার')} ({(kc.wo||0).toLocaleString()})</option>
+            <option value="triage">{t('Report triage','অভিযোগ ট্রায়াজ')} ({kc.triage||0})</option>
+          </select>
+          <select value={statusFilter} onChange={e=>{setOffset(0);setStatusFilter(e.target.value);}} style={{flex:1}}>
+            <option value="all">{t('All statuses','সব অবস্থা')}</option>
+            {['open','assigned','acknowledged','in_progress','escalated','closed'].map(s=><option key={s} value={s}>{statusLabel(s)} ({caseMeta.status_counts?.[s]||0})</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="queue-list" style={{maxHeight:560,overflow:'auto',position:'static'}}>
+        {cases.map(c=>{
           const q = qByDma[c.dma_id];
           const pScore = q?.priority_score ?? 0;
           const pCls = priorityClass(pScore);
@@ -1393,8 +1437,8 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
           return <div key={c.case_id} className={`qitem tone-${pCls} ${isSel?'selected':''}`} onClick={()=>setSel(c)}>
             <div className="qtop">
               <div>
-                <div className="qtitle">{q?`#${q.rank} `:''}{c.dma_id}</div>
-                <div className="qsub">{q?.dma_name || c.case_id} · {q?.pattern?.replaceAll('_',' ') || c.case_id}</div>
+                <div className="qtitle mono">{c.case_id}</div>
+                <div className="qsub">{c.dma_id}{q?.dma_name?` · ${q.dma_name}`:''}</div>
               </div>
               <div style={{textAlign:'right',display:'grid',gap:4,justifyItems:'end'}}>
                 <div className={`score num ${pCls}`}>{(pScore*100).toFixed(0)}</div>
@@ -1406,11 +1450,17 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
               <span className={`chip ${sCls}`}>{caseStatusIcon(c.status)} {statusLabel(c.status)}</span>
               {q && <span className={`chip ${confClass(q.confidence)}`}>{fmtPct(q.confidence||0)} {t('conf','আস্থা')}</span>}
               <span className="chip">{c.owner}</span>
-              {q?.roles?.temporal_nrw?.nf_pct!=null && <span className="chip">{q.roles.temporal_nrw.nf_pct>=0?'+':''}{q.roles.temporal_nrw.nf_pct}% NF</span>}
+              {(c.audit||[]).length > 0 && <span className="chip">{c.audit.length} {t('audit','অডিট')}</span>}
             </div>
           </div>;
         })}
+        {!cases.length && <div className="small muted" style={{padding:12}}>{t('No cases match filter.','কোনো কেস পাওয়া যায়নি।')}</div>}
       </div>
+      {caseMeta.filtered_total > limit && <div className="toolbar" style={{marginTop:10,justifyContent:'space-between'}}>
+        <button disabled={offset===0} onClick={()=>setOffset(Math.max(0, offset - limit))}>{t('← Prev','← পূর্ব')}</button>
+        <span className="small muted">{t('Page','পৃষ্ঠা')} {Math.floor(offset/limit)+1} / {Math.max(1, Math.ceil(caseMeta.filtered_total/limit))}</span>
+        <button disabled={offset + limit >= caseMeta.filtered_total} onClick={()=>setOffset(offset + limit)}>{t('Next →','পরবর্তী →')}</button>
+      </div>}
       <div className="toolbar" style={{marginTop:12}}>
         <select value={fmt} onChange={e=>setFmt(e.target.value)} style={{width:100}}><option value="json">JSON</option><option value="csv">CSV</option></select>
         <button onClick={exportAudit}>{t('Export audit','অডিট এক্সপোর্ট')}</button>
@@ -1432,7 +1482,7 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
         <div className="kv"><div className="box"><div className="k">{t('Owner','দায়িত্বশীল')}</div><div className="v" style={{fontSize:15}}>{sel.owner}</div></div>
           <div className="box"><div className="k">{t('Opened','খোলার সময়')}</div><div className="v" style={{fontSize:13}}>{sel.created_at||'—'}</div></div>
           <div className="box"><div className="k">{t('Updated','হালনাগাদ')}</div><div className="v" style={{fontSize:13}}>{sel.updated_at||'—'}</div></div>
-          <div className="box"><div className="k">{t('Next step','পরবর্তী পদক্ষেপ')}</div><div className="v" style={{fontSize:13}}>{queue.find(q=>`CASE-${q.dma_id}`===sel.case_id)?.next_step||t('Review evidence','প্রমাণ পর্যালোচনা')}</div></div></div>
+          <div className="box"><div className="k">{t('Next step','পরবর্তী পদক্ষেপ')}</div><div className="v" style={{fontSize:13}}>{selQ?.next_step||sel.audit?.[0]?.notes||t('Review evidence','প্রমাণ পর্যালোচনা')}</div></div></div>
         <div className="section"><h4>{t('Role actions','ভূমিকাভিত্তিক অ্যাকশন')}</h4><div className="stack">
           <label className="small">{t('Owner/crew','দায়িত্বশীল/ক্রু')}<input value={owner} onChange={e=>setOwner(e.target.value)} /></label>
           <label className="small">{t('Resolution code (required to close)','রেজোলিউশন কোড (বন্ধ করতে আবশ্যক)')}<select value={resolution} onChange={e=>setResolution(e.target.value)}><option value="">{t('— choose when closing —','— বন্ধ করার সময় বেছে নিন —')}</option>{(config?.resolution_codes||['leak_repaired','false_positive','billing_artifact','no_fault_found','duplicate','other']).map(c=><option key={c} value={c}>{resolutionLabel(c)}</option>)}</select></label>
@@ -1870,6 +1920,111 @@ function DatabaseView({queue, token, onChanged, lang}) {
   </div>;
 }
 
+function InfraView({data, queue, token, onChanged, lang}) {
+  const [sys, setSys] = useState(null);
+  const [valMetrics, setValMetrics] = useState(null);
+  const [dbOv, setDbOv] = useState(null);
+
+  useEffect(() => {
+    if (!token) return;
+    Promise.all([
+      apiJson('/api/system', {}, token).catch(() => null),
+      apiJson('/api/validation/metrics', {}, token).catch(() => null),
+      apiJson('/api/db/overview', {}, token).catch(() => null),
+    ]).then(([s, v, d]) => {
+      setSys(s);
+      setValMetrics(v?.metrics || null);
+      setDbOv(d);
+    });
+  }, [token]);
+
+  const counts = sys?.dataset_counts || {};
+  const disabledRoles = data?.disabled_roles || [];
+  const totalRecs = sys?.total_records ?? dbOv?.total_records ?? data?.total_records ?? 0;
+
+  return <div className="stack">
+    <div className="card hero-card">
+      <div style={{display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap',alignItems:'flex-start'}}>
+        <div style={{maxWidth:780}}>
+          <h2 style={{marginTop:0}}>{t('Infrastructure, Architecture, NLP & ML Models','অবকাঠামো, আর্কিটেকচার, এনএলপি ও এমএল মডেল')}</h2>
+          <div className="muted">{t('CPU-only production stack: schema-validated ingestion, 4 independent intelligence roles, policy fusion guardrails, SQLite audit store, and Prometheus observability.','সিপিইউ-ভিত্তিক স্ট্যাক: স্কিমা যাচাইকৃত ইনজেস্ট, ৪টি ইন্টেলিজেন্স রোল, পলিসি ফিউশন গার্ডরেইল, SQLite অডিট এবং প্রোমিথিউস পর্যবেক্ষণ।')}</div>
+        </div>
+        <div className="toolbar">
+          <a href="https://aquawatch.luzayer.xyz" target="_blank" rel="noopener noreferrer"><button className="primary" type="button">aquawatch.luzayer.xyz ↗</button></a>
+          <a href="/infra" target="_blank" rel="noopener noreferrer"><button type="button">{t('Public Infra Page →','পাবলিক ইনফ্রা পেজ →')}</button></a>
+        </div>
+      </div>
+      <div className="dash-4">
+        <div className="dataset-box"><div className="k">{t('Runtime & Deploy','রানটাইম ও ডিপ্লয়')}</div><div className="v" style={{fontSize:18}}>CPU · Docker</div><div className="small muted">Python 3.11 · FastAPI · Uvicorn</div></div>
+        <div className="dataset-box"><div className="k">{t('Loaded Records','লোডকৃত রেকর্ড')}</div><div className="v">{totalRecs.toLocaleString()}</div><div className="small muted">{(counts.dmas||queue.length)} DMAs · {(sys?.dataset_mode||'200k').toUpperCase()}</div></div>
+        <div className="dataset-box"><div className="k">{t('Intelligence Engine','ইন্টেলিজেন্স ইঞ্জিন')}</div><div className="v" style={{fontSize:18}}>4 Roles + Fusion</div><div className="small muted">0.40 · 0.25 · 0.20 · 0.15</div></div>
+        <div className="dataset-box"><div className="k">{t('Storage & Auth','স্টোরেজ ও অথ')}</div><div className="v" style={{fontSize:18}}>SQLite + Index</div><div className="small muted">{(dbOv?.sqlite_records??0).toLocaleString()} SQLite rows · JWT</div></div>
+      </div>
+    </div>
+
+    <div className="card panel">
+      <h3>{t('End-to-End Architecture & Policy Fusion Diagram','এন্ড-টু-এন্ড আর্কিটেকচার ও পলিসি ফিউশন ডায়াগ্রাম')}</h3>
+      <FusionArchitectureSvg disabledRoles={disabledRoles} />
+    </div>
+
+    <div className="dash-2">
+      <div className="card panel">
+        <h3>{t('01 · Temporal / NRW Anomaly Model (Weight ×0.40)','০১ · টেম্পোরাল / NRW অ্যানোমালি মডেল (ওজন ×০.৪০)')}</h3>
+        <div className="stack small">
+          <div><b>{t('Algorithms','অ্যালগরিদম')}:</b> {t('Per-DMA robust median baseline (np.median excluding billing_batch) + 5-step one-sided CUSUM change-point detector + apparent loss balance (inflow_kl − metered_consumption_kl).','প্রতিটি ডিএমএ-তে মিডিয়ান বেসলাইন (billing_batch বাদে) + ৫-ধাপের CUSUM ডিটেক্টর + আপাত ক্ষতি (inflow_kl − metered_consumption_kl)।')}</div>
+          <div><b>{t('CUSUM Rule','CUSUM নিয়ম')}:</b> <span className="mono">cusum = max(0, cusum + (nf - base_nf) - 0.03 * base_nf)</span></div>
+          <div><b>{t('4 Risk Patterns','৪টি ঝুঁকির ধরন')}:</b> <span className="mono">night_flow_uplift</span>, <span className="mono">heat_demand_plus_leak</span>, <span className="mono">billing_artifact</span>, <span className="mono">stable_baseline</span></div>
+          <div><b>{t('Artifact Separation','আর্টিফ্যাক্ট পৃথকীকরণ')}:</b> {t('Negative apparent loss with flat inflow (<5% delta) or billing_batch flag suppresses score to 0.12 (never flagged as physical leak).','ফ্ল্যাট ইনফ্লোসহ ঋণাত্মক আপাত ক্ষতি বা billing_batch ফ্ল্যাগ স্কোরকে ০.১২-তে নামায়।')}</div>
+        </div>
+      </div>
+
+      <div className="card panel">
+        <h3>{t('02 · Hydraulic Stress & 04 · Impact Ranker (×0.25 + ×0.15)','০২ · হাইড্রোলিক চাপ ও ০৪ · প্রভাব র‍্যাঙ্কার (×০.২৫ + ×০.১৫)')}</h3>
+        <div className="stack small">
+          <div><b>{t('Hydraulic Stress (0.25)','হাইড্রোলিক চাপ (০.২৫)')}:</b> {t('Severity-weighted pressure events (low=0.12, medium=0.20, high=0.28, cap 0.50) + open work-order age decay (max_wo_age/20 × 0.4 + open_wos × 0.1, cap 0.50).','তীব্রতা-ভিত্তিক প্রেশার ইভেন্ট + খোলা ওয়ার্ক অর্ডারের বয়স ও SLA স্কোরিং।')}</div>
+          <div><b>{t('Telemetry Freshness','টেলিমেট্রি সতেজতা')}:</b> {t('Evaluated strictly against replay clock (as_of); stale/offline sensors trigger per-DMA degraded mode and suppress confidence.','রিপ্লে ঘড়ি (as_of) অনুযায়ী সতেজতা পরিমাপ; বাসি/অফলাইন সেন্সর আস্থা সীমিত করে।')}</div>
+          <div><b>{t('Impact & Constraints (0.15)','প্রভাব ও সীমাবদ্ধতা (০.১৫)')}:</b> {t('Multi-criteria score weighting nearby critical sites (clinics, hospitals, schools), SLA-urgent open WOs (<24h), and shift crew capacity.','হাসপাতাল/ক্লিনিক/স্কুল, জরুরি SLA ওয়ার্ক অর্ডার এবং ক্রু সীমাবদ্ধতা বিবেচনা।')}</div>
+        </div>
+      </div>
+
+      <div className="card panel">
+        <h3>{t('03 · Citizen Report NLP Pipeline (Weight ×0.20)','০৩ · নাগরিক অভিযোগ এনএলপি পাইপলাইন (ওজন ×০.২০)')}</h3>
+        <div className="stack small">
+          <div><b>{t('Multilingual Handling','বহুভাষিক বিশ্লেষণ')}:</b> {t('Processes Bangla (bn), English (en), and Banglish (mixed) text uniformly without trusting noisy CSV language tags.','বাংলা, ইংরেজি ও বাংলিশ অভিযোগ অভিন্নভাবে বিশ্লেষণ করে (ভুল ভাষা ট্যাগের ওপর নির্ভর করে না)।')}</div>
+          <div><b>{t('Deduplication Model','ডুপ্লিকেট শনাক্তকরণ')}:</b> <span className="mono">scikit-learn TfidfVectorizer(ngram_range=(1,2), min_df=1)</span> + <span className="mono">cosine_similarity &gt;= 0.65</span> + {t('explicit duplicate_of graph collapsing.','সরাসরি duplicate_of লিঙ্ক একত্রিতকরণ।')}</div>
+          <div><b>{t('Gazetteer Resolution','গেজেটিয়ার ম্যাপিং')}:</b> {t('Maps unhinted text/landmarks against pipe-separated EN/BN/Banglish aliases; ambiguous or unmatched reports route to CASE-TRIAGE-* rather than guessing.','দ্ব্যর্থক বা অজানা ঠিকানা অনুমান না করে CASE-TRIAGE-* কিউতে পাঠায়।')}</div>
+          <div><b>{t('Anti-Viral Guard & Privacy','ভাইরাল সুরক্ষা ও গোপনীয়তা')}:</b> {t('Score capped at 0.85; regex PII_PATTERN redacts phone numbers & emails before logs/APIs; Bangla alerts bind strictly to stored telemetry metrics.','স্কোর সর্বোচ্চ ০.৮৫ সীমিত; রেজেক্স ফোন/ইমেইল গোপন করে; বাংলা সতর্কতা সংরক্ষিত মেট্রিকের ওপর ভিত্তি করে তৈরি।')}</div>
+        </div>
+      </div>
+
+      <div className="card panel">
+        <h3>{t('Infrastructure Stack & Guardrails','অবকাঠামো স্ট্যাক ও সুরক্ষা নিয়ম')}</h3>
+        <div className="stack small">
+          <div><b>{t('Backend & Caching','ব্যাকএন্ড ও ক্যাশিং')}:</b> FastAPI, Uvicorn, GZipMiddleware (<span className="mono">compresslevel=1</span>), {t('per-DMA hash indexes, thread-safe fusion & JSON byte cache','প্রতিটি ডিএমএ হ্যাশ ইনডেক্স ও থ্রেড-সেফ ফিউশন ক্যাশ')} ({(counts.real_metrics??0).toLocaleString()} {t('observed','বাস্তব')} + {(counts.synthetic_metrics??0).toLocaleString()} {t('28d synth','২৮-দিন সিন্থ')}).</div>
+          <div><b>{t('Persistence & Auth','ডেটাবেস ও নিরাপত্তা')}:</b> SQLite (<span className="mono">aquapulse_cases.db</span> {t('with append-only case_audit','অপরিবর্তনীয় অডিটসহ')} + <span className="mono">aquapulse_auth.db</span> bcrypt + JWT 5-role RBAC).</div>
+          <div><b>{t('Mapping & Visualization','মানচিত্র ও ভিজ্যুয়ালাইজেশন')}:</b> Google Maps JS API + {(counts.boundary_polygons??0)} GeoJSON polygons + {t('offline SVG schematic & 3D Canvas fallback','অফলাইন SVG ও 3D ক্যানভাস ফলব্যাক')}.</div>
+          <div><b>{t('Guardrails & Observability','সুরক্ষা ও পর্যবেক্ষণ')}:</b> {t('Policy F1–F4 confidence caps, deterministic fallback ranker, /healthz, /readyz, and Prometheus /metrics.','পলিসি F1–F4 আস্থা সীমা, ডিটারমিনিস্টিক ফলব্যাক, /healthz, /readyz ও /metrics।')}</div>
+        </div>
+      </div>
+    </div>
+
+    {valMetrics && <div className="card panel">
+      <h3>{t('Offline Validation Accuracy (Quarantined Labels)','অফলাইন যাচাইকরণ নির্ভুলতা (কোয়ারেন্টাইন্ড লেবেল)')}</h3>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>{t('Dataset Suite','ডেটাসেট সুইট')}</th><th>{t('Support','সংখ্যা')}</th><th>{t('Binary Accuracy','বাইনারি নির্ভুলতা')}</th><th>{t('Multiclass Accuracy','মাল্টিক্লাস নির্ভুলতা')}</th><th>{t('Precision','প্রিসিশন')}</th><th>{t('Recall','রিকল')}</th><th>F1</th><th>{t('Artifact Rejection','আর্টিফ্যাক্ট')}</th></tr></thead>
+          <tbody>
+            {['starter','holdout','50k','200k'].filter(k=>valMetrics[k]).map(k=>{
+              const m = valMetrics[k];
+              return <tr key={k}><td className="mono" style={{fontWeight:600}}>{k}</td><td className="num">{m.support}</td><td className="num"><b>{(m.accuracy*100).toFixed(1)}%</b></td><td className="num">{(m.multiclass_accuracy*100).toFixed(2)}%</td><td className="num">{(m.precision*100).toFixed(1)}%</td><td className="num">{(m.recall*100).toFixed(1)}%</td><td className="num">{(m.f1*100).toFixed(1)}%</td><td className="num">{m.billing_artifact_accuracy!=null?`${(m.billing_artifact_accuracy*100).toFixed(1)}%`:'—'}</td></tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>}
+  </div>;
+}
+
 function App(){
   const validViewIds = new Set(VIEWS.map(v=>v.id));
   const initialHashView = () => {
@@ -1952,10 +2107,11 @@ function App(){
     const onKey=e=>{
       if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
       const n=Number(e.key);
-      if(e.key>='0'&&e.key<='6'&&VIEWS[n]){navigate(VIEWS[n].id);e.preventDefault();}
+      if(e.key>='0'&&e.key<='7'&&VIEWS[n]){navigate(VIEWS[n].id);e.preventDefault();}
       if(e.key==='h'){navigate('home');e.preventDefault();}
       if(e.key==='m'){navigate('map');e.preventDefault();}
       if(e.key==='d'){navigate('db');e.preventDefault();}
+      if(e.key==='i'){navigate('infra');e.preventDefault();}
       if(e.key==='s'){navigate('system');e.preventDefault();}
       if(e.key==='q'){navigate('queue');e.preventDefault();}
     };
@@ -1998,7 +2154,7 @@ function App(){
       <nav className="nav">{VIEWS.map(v=><button key={v.id} className={view===v.id?'active':''} onClick={()=>navigate(v.id)} title={`${v.label} · key ${v.n}`}><span className="n">{v.n}</span><span>{t(v.label,v.bn)}</span></button>)}</nav>
       <div className="sidefoot">
         <div>{t('Role','ভূমিকা')}: <b>{me?.role||t('guest','অতিথি')}</b></div>
-        <div style={{marginTop:6}}><a href="/public">{t('Public Overview','পাবলিক ওভারভিউ')}</a></div>
+        <div style={{marginTop:6}}><a href="/public">{t('Public Overview','পাবলিক ওভারভিউ')}</a> · <a href="https://aquawatch.luzayer.xyz" target="_blank" rel="noopener noreferrer">aquawatch.luzayer.xyz</a></div>
       </div>
     </aside>
     <div className="main">
@@ -2040,6 +2196,7 @@ function App(){
         {token && view==='reports' && <ReportsView queue={data?.queue||[]} token={token} onChanged={flash} lang={lang}/>}
         {token && view==='system' && <SystemView data={data} queue={data?.queue||[]} token={token} onChanged={flash} onRefresh={fetchData} prefs={prefs} setPrefs={setPrefs} me={me} canScenario={canScenario} canFault={canFault} config={config}/>}
         {token && view==='db' && <DatabaseView queue={data?.queue||[]} token={token} onChanged={flash} lang={lang}/>}
+        {token && view==='infra' && <InfraView data={data} queue={data?.queue||[]} token={token} onChanged={flash} lang={lang}/>}
       </main>
     </div>
     {showAuth && <div className="modal-bg" onClick={e=>{if(e.target===e.currentTarget)setShowAuth(false);}}>
