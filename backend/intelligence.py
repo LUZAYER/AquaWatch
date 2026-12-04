@@ -342,6 +342,8 @@ class IntelligencePipeline:
     # MANDATORY POLICY FUSION LAYER
     # ------------------------------------------------------------------
     def run_fusion(self) -> List[Dict[str, Any]]:
+        if "fusion" in self.disabled_roles:
+            return self.deterministic_fallback_rank()
         try:
             return self._run_fusion_inner()
         except Exception:  # noqa: BLE001 - never let the queue die
@@ -512,11 +514,14 @@ class IntelligencePipeline:
             n_reports = sum(1 for r in self.store.citizen_reports if (r.get("dma_id_hint") == dma_id))
             sites = sum(1 for s in self.store.critical_sites if s.get("dma_id") == dma_id)
             score = round(0.05 * max(0.0, nf) + 0.1 * len(open_wos) + 0.03 * n_reports + 0.05 * sites, 3)
+            pop_val = self._to_float(meta.get("population_est"))
             ranked.append({
                 "dma_id": dma_id, "dma_name": meta.get("name", dma_id),
                 "zone_code": meta.get("zone_code"),
                 "centroid_lat": self._to_float(meta.get("centroid_lat")),
                 "centroid_lon": self._to_float(meta.get("centroid_lon")),
+                "population_est": int(pop_val) if pop_val is not None else None,
+                "pipe_km_est": self._to_float(meta.get("pipe_km_est")),
                 "priority_score": score, "confidence": 0.30, "confidence_band": "LOW",
                 "review_required": True, "degraded_mode": True,
                 "degraded_reasons": ["fallback_ranker_active"], "fallback_ranker": True,

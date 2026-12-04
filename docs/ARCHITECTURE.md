@@ -38,7 +38,7 @@ flowchart TD
   FUS --> EXP[Bilingual EN/BN evidence-bound explanation<br/>template bound to stored metrics; no invented readings]
   FUS --> SAFE[Safe wording: suspected loss, needs verification, unusual pattern<br/>no illegal-use verdict; no auto-dispatch/billing/valve]
 
-  RANK --> APP[Operator App<br/>React+Tailwind+Leaflet map<br/>queue + factors + conflict + case]
+  RANK --> APP[Operator App<br/>React + Google Maps + SVG + 3D<br/>overview + queue + map + cases + reports + system]
   EXP --> APP
 
   APP --> CASE[Human-owned Case workflow<br/>assign -> act -> resolve/escalate<br/>append-only audit + owner + export]
@@ -54,7 +54,7 @@ flowchart TD
 - **`backend/intelligence.py`** — `IntelligencePipeline`. 4 named roles + `POLICY_FUSION` + `deterministic_fallback_rank`. Per-role `_safe` (one role down → fuse rest + surface gap). Disabled-role fault injection. Policy version `fusion-policy-v2.1.0`.
 - **`backend/models.py`** — Pydantic schemas (match JSON Schemas; `ground_truth_tag` not a field) + SQLAlchemy ORM `CaseORM`/`CaseAuditORM` + `CaseDatabase` (SQLite; append-only audit; owner preserved; `CASE_ACTIONS`, `CASE_STATUS_MAP`).
 - **`backend/main.py`** — FastAPI. `lifespan` startup baseline load. CORS. Prometheus middleware. Routes below. `REFERENCE_NOW`. PII-redacted case inputs.
-- **`frontend/index.html`** — zero-build React + Tailwind + Leaflet; ranked queue; visible 4-role factors; conflict/degraded/fallback banners; EN/BN; case workflow + audit; scenario replay (focus B & C); fault injection; invalid-ingest test; map; audit export.
+- **`frontend/index.html`** — zero-build React + CSS variables + Google Maps + hand-rolled SVG charts + 3D score view; `00 Overview` default homepage with architecture diagram & Data ETA; ranked queue; visible 4-role factors; labeled Night Flow vs 28d baseline chart; conflict/degraded/fallback banners; EN/বাংলা toggle (English default); case workflow + audit; scenario replay (focus B & C); fault injection; invalid-ingest test; audit export.
 - **`tests/`** — `load_test.py` (async concurrency p50/p95/p99/throughput/error-rate on `/api/queue`); `test_ingest.py` (schema/invalid/holdout/scenario self-tests).
 
 ## Fusion policy (`POLICY_VERSION=fusion-policy-v2.1.0`)
@@ -88,12 +88,14 @@ Base score = `0.40*temporal + 0.25*hydraulic + 0.20*citizen + 0.15*impact`. Defa
 
 ## API surface
 
-- `GET /` operator UI; `GET /health`; `GET /metrics` (Prometheus text).
-- `GET /api/queue` (fusion + case); `GET /api/map`.
-- `GET /api/cases`, `GET /api/cases/{id}`, `GET /api/cases/{id}/audit`, `GET /api/cases/export`, `POST /api/cases/{id}/transition` `{action,owner,notes}` action∈{assign,acknowledge,escalate,close}.
-- `GET /api/scenarios`, `POST /api/scenarios/{a-e}/replay`, `POST /api/scenarios/reset`.
+- `GET /` operator UI (`00 Overview` default homepage); `GET /public`, `/about`, `/privacy`, `/customize`, `/login`, `/register`.
+- `GET /health`, `GET /healthz`, `GET /readyz`, `GET /api/version`, `GET /api/config`, `GET /api/public/summary`, `GET /metrics` (Prometheus text).
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `GET /api/auth/users`, `PUT /api/auth/users/{username}/role`, `GET/PUT /api/prefs`.
+- `GET /api/queue` (fusion + case + DB read-only fallback); `GET /api/map` (DMAs, boundaries, critical sites, landmarks, pressure events, work orders, geocoded citizen reports); `GET /api/reports` (gazetteer-mapped + deduplicated); `GET /api/system` (dataset inventory, crews, sensors, work orders).
+- `GET /api/cases`, `GET /api/cases/{id}`, `GET /api/cases/{id}/audit`, `GET /api/cases/export`, `GET /api/audit/export`, `POST /api/cases/{id}/transition` `{action,owner,notes,resolution_code}`.
+- `GET /api/scenarios`, `POST /api/scenarios/{a-e}/replay`, `POST /api/scenarios/reset`, `POST /api/reset`, `POST /api/clock`.
 - `POST /api/ingest/test-invalid`, `POST /api/ingest/metrics` `{rows,source}`, `GET /api/ingest/rejected`.
-- `GET /api/resilience/roles`, `POST /api/resilience/toggle-role/{role}`, `POST /api/resilience/fallback-rank`.
+- `GET /api/resilience/roles`, `POST /api/resilience/toggle-role/{role_or_fusion}`, `POST /api/resilience/fallback-rank`.
 
 ## Observability
 Prometheus: `aquapulse_http_requests_total`, `aquapulse_http_latency_seconds`, `aquapulse_fusion_runs_total`, `aquapulse_fusion_fallback_total`, `aquapulse_case_transitions_total`, `aquapulse_scenario_replays_total`, `aquapulse_ingest_accepted_total`, `aquapulse_ingest_rejected_total`, `aquapulse_role_executions_total`, `aquapulse_degraded_mode_total`. Structured logs; fusion/case/ingest events logged; PII redacted; policy version in API; no hard-coded secrets (`AQUAPULSE_DATA_PACK`, `AQUAPULSE_DB_URL` env).

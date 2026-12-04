@@ -56,7 +56,7 @@ ROLE_EXECUTIONS = Counter("aquapulse_role_executions_total", "Role executions", 
 DEGRADED_TOTAL = Counter("aquapulse_degraded_mode_total", "DMA emissions in degraded mode", ["reason"])
 
 # Patch: instrument role executions via wrapping (kept simple; counters inc in fusion path indirectly)
-VALID_ROLES = set(ROLE_NAMES)
+VALID_ROLES = set(ROLE_NAMES) | {"fusion"}
 
 
 @asynccontextmanager
@@ -146,13 +146,19 @@ def get_ranked_queue(user: dict | None = Depends(current_user_or_public)):
     for r in ROLE_NAMES:
         ROLE_EXECUTIONS.labels(r).inc()
     queue = pipeline.run_fusion()
+    db_readonly = False
     for item in queue:
         if item.get("fallback_ranker"):
             FUSION_FALLBACK.inc()
         for reason in item.get("degraded_reasons", []):
             DEGRADED_TOTAL.labels(reason).inc()
         cid = f"CASE-{item['dma_id']}"
-        case = case_db.ensure_case(cid, item["dma_id"])
+        try:
+            case = case_db.ensure_case(cid, item["dma_id"])
+        except Exception as e:  # noqa: BLE001 - DB issue -> read-only snapshot fallback
+            db_readonly = True
+            logger.warning("Case DB unavailable for %s (%s); serving read-only fallback", cid, e)
+            case = {"case_id": cid, "dma_id": item["dma_id"], "status": "open", "owner": "unassigned", "audit": [], "readonly": True}
         item["case"] = case
     available = [c for c in store.crews if c.get("status") == "available"]
     capacity = {
@@ -184,6 +190,7 @@ def get_ranked_queue(user: dict | None = Depends(current_user_or_public)):
         "disabled_roles": sorted(pipeline.disabled_roles),
         "degraded_count": sum(1 for i in queue if i["degraded_mode"]),
         "review_required_count": sum(1 for i in queue if i["review_required"]),
+        "db_readonly": db_readonly,
         "capacity": capacity,
         "queue": queue,
     }
@@ -464,6 +471,13 @@ def api_system(user: dict = Depends(get_current_user)):
 def api_public_summary():
     """Non-sensitive public overview. No per-DMA detail unless explicitly public."""
     queue = pipeline.run_fusion()
+    real_metrics = sum(1 for r in store.dma_metrics if not r.get("is_synthetic"))
+    synth_metrics = len(store.dma_metrics) - real_metrics
+    sensors = list(store.pressure_feed_status.values())
+    live_feeds = sum(1 for s in sensors if s.get("status") == "live")
+    stale_feeds = sum(1 for s in sensors if s.get("status") == "stale")
+    offline_feeds = sum(1 for s in sensors if s.get("status") == "offline")
+    avail_crews = [c for c in store.crews if c.get("status") == "available"]
     out = {
         "as_of": iso_z(REFERENCE_NOW),
         "policy_version": POLICY_VERSION,
@@ -473,6 +487,33 @@ def api_public_summary():
         "review_required": sum(1 for i in queue if i.get("review_required")),
         "active_scenarios": store.active_scenarios,
         "public_queue": PUBLIC_QUEUE,
+        "fusion_weights": {"temporal_nrw": 0.40, "hydraulic_stress": 0.25, "citizen_reports": 0.20, "impact_constraints": 0.15},
+        "dataset_summary": {
+            "dmas": len(store.dma_master),
+            "real_metrics": real_metrics,
+            "synthetic_metrics": synth_metrics,
+            "citizen_reports": len(store.citizen_reports),
+            "work_orders": len(store.work_orders),
+            "pressure_events": len(store.pressure_events),
+            "critical_sites": len(store.critical_sites),
+            "landmarks": len(store.gazetteer),
+            "boundary_polygons": len(store.boundaries.get("features", [])),
+        },
+        "feed_eta": {
+            "total_feeds": len(sensors),
+            "live": live_feeds,
+            "stale": stale_feeds,
+            "offline": offline_feeds,
+            "next_daily_cadence_utc": "2025-12-02T00:00:00Z",
+            "cadence_hours": 24,
+            "max_delay_minutes": max([s.get("delay_minutes") or 0 for s in sensors] or [0]),
+        },
+        "crew_summary": {
+            "crews_total": len(store.crews),
+            "crews_available": len(avail_crews),
+            "jobs_capacity": sum(int(c.get("max_jobs_per_shift") or 1) for c in avail_crews),
+            "active_shift": "16:00Z – 02:00Z (22:00 – 08:00 +06)",
+        },
         "note": "Suspected loss only. No wrongdoing finding. No auto-dispatch. A human decides.",
     }
     if PUBLIC_QUEUE:
@@ -723,20 +764,77 @@ def page_register():
 
 @app.get("/public", response_class=HTMLResponse)
 def page_public():
-    body = """<h1>Water loss, clearly ranked</h1>
-<p class="lead">AquaWatch helps a city water utility decide what to investigate first when crews are limited. It fuses imperfect signals, states confidence and data age, and keeps every case human-owned. <b>Suspected loss only — not proof of wrongdoing.</b></p>
-<div class="grid"><div class="card stat"><div class="k">DMAs ranked</div><div class="v" id="s-dmas">—</div></div>
-<div class="card stat"><div class="k">Feeds degraded</div><div class="v" id="s-deg">—</div></div>
-<div class="card stat"><div class="k">Review required</div><div class="v" id="s-rev">—</div></div>
-<div class="card stat"><div class="k">Replay clock</div><div class="v" id="s-asof" style="font-size:15px">—</div></div></div>
-<div class="two"><div class="card"><h2 style="margin-top:0">What the public sees</h2><p class="muted">Only aggregate, non-sensitive status. Per-DMA evidence, reports, and case notes require an authenticated operator role. Public detail can be enabled deliberately by the deployment (<code>AQUAPULSE_PUBLIC_QUEUE=1</code>), but the safe default is off.</p><div id="summary-note" class="msg">Loading public summary…</div></div>
-<div class="card"><h2 style="margin-top:0">Safety rules</h2><ul class="muted"><li>No auto-dispatch, billing, service, or valve control.</li><li>No wrongdoing verdicts. Connection review is a category, not a finding.</li><li>Confidence is capped when data is stale, missing, estimated, or conflicting.</li><li>Every recommendation carries evidence and an observed-at time.</li></ul></div></div>
-<h2>How prioritisation works</h2><div class="grid"><div class="card"><b>Temporal / NRW</b><p class="small muted">Night-flow uplift against a 28-day baseline; apparent loss.</p></div>
-<div class="card"><b>Hydraulic stress</b><p class="small muted">Pressure events, feed freshness, open work orders.</p></div>
-<div class="card"><b>Citizen reports</b><p class="small muted">Raw → unique after dedup. Reports raise verification urgency, not certainty.</p></div>
-<div class="card"><b>Impact / constraints</b><p class="small muted">Critical sites, population, SLA context. Policy Fusion weights the evidence.</p></div></div>
+    body = """<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div>
+<div class="tag" style="margin-bottom:8px">Water Loss Command · Dhaka · Replay Clock</div>
+<h1 data-en="Water loss, clearly ranked" data-bn="পানির ক্ষতি, স্পষ্টভাবে র‍্যাঙ্ককৃত">Water loss, clearly ranked</h1>
+<p class="lead" data-en="AquaWatch helps a city water utility decide what to investigate first when crews are limited. It fuses imperfect signals, states confidence and data age, and keeps every case human-owned. Suspected loss only — not proof of wrongdoing." data-bn="AquaWatch সীমিত ক্রু নিয়ে কোন এলাকায় আগে তদন্ত করতে হবে তা নির্ধারণে সহায়তা করে। এটি অসম্পূর্ণ সংকেত সমন্বয় করে, আস্থা ও ডেটার বয়স দেখায় এবং প্রতিটি সিদ্ধান্ত মানুষের হাতে রাখে।">AquaWatch helps a city water utility decide what to investigate first when crews are limited. It fuses imperfect signals, states confidence and data age, and keeps every case human-owned. <b>Suspected loss only — not proof of wrongdoing.</b></p>
+</div>
+<div><a href="/login"><button class="primary" data-en="Open Operator Console →" data-bn="অপারেটর কনসোল খুলুন →">Open Operator Console →</button></a></div>
+</div>
+
+<div class="grid">
+<div class="card stat"><div class="k">DMAs ranked</div><div class="v" id="s-dmas">—</div><div class="small muted">from dma_master.csv</div></div>
+<div class="card stat"><div class="k">Feeds live / degraded</div><div class="v" id="s-deg">—</div><div class="small muted">pressure telemetry</div></div>
+<div class="card stat"><div class="k">Review required</div><div class="v" id="s-rev">—</div><div class="small muted">human verification</div></div>
+<div class="card stat"><div class="k">Replay clock (as_of)</div><div class="v" id="s-asof" style="font-size:15px">—</div><div class="small muted" id="s-next">Next daily ETA: 6h</div></div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+<h2 style="margin-top:0" data-en="Intelligence & Policy Fusion Architecture" data-bn="ইন্টেলিজেন্স ও পলিসি ফিউশন আর্কিটেকচার">Intelligence & Policy Fusion Architecture</h2>
+<p class="small muted" style="margin-top:0">4 independent CPU roles feed Policy Fusion (<code>fusion-policy-v2.1.0</code>), guarded by staleness &amp; conflict rules before human case review.</p>
+<svg viewBox="0 0 920 210" width="100%" style="display:block;max-width:100%" role="img" aria-label="Policy Fusion architecture diagram">
+  <rect x="10" y="12" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="35" font-size="12" font-weight="600" fill="#111827">01 Temporal / NRW (×0.40)</text>
+  <rect x="10" y="60" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="83" font-size="12" font-weight="600" fill="#111827">02 Hydraulic Stress (×0.25)</text>
+  <rect x="10" y="108" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="131" font-size="12" font-weight="600" fill="#111827">03 Citizen Reports (×0.20)</text>
+  <rect x="10" y="156" width="190" height="38" rx="8" fill="#f7f8f8" stroke="#c8d0cd"/><text x="22" y="179" font-size="12" font-weight="600" fill="#111827">04 Impact &amp; SLA (×0.15)</text>
+  <path d="M200 31 L270 95 M200 79 L270 100 M200 127 L270 108 M200 175 L270 115" stroke="#5f6b76" stroke-width="1.6" fill="none"/>
+  <rect x="270" y="60" width="200" height="90" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="288" y="90" font-size="13" font-weight="700" fill="#1d4ed8">Policy Fusion Engine</text>
+  <text x="288" y="110" font-size="11" fill="#111827">Visible weights + artifact check</text>
+  <text x="288" y="128" font-size="11" fill="#5f6b76">Fallback ranker if any role fails</text>
+  <path d="M470 105 L520 105" stroke="#5f6b76" stroke-width="1.8"/>
+  <rect x="520" y="60" width="180" height="90" rx="10" fill="#fff3d6" stroke="#b45309" stroke-width="1.5"/>
+  <text x="536" y="90" font-size="13" font-weight="700" fill="#b45309">Guardrails (F1–F4)</text>
+  <text x="536" y="110" font-size="11" fill="#111827">Stale / offline cap</text>
+  <text x="536" y="128" font-size="11" fill="#5f6b76">Verify-first on report flood</text>
+  <path d="M700 105 L745 105" stroke="#5f6b76" stroke-width="1.8"/>
+  <rect x="745" y="60" width="165" height="90" rx="10" fill="#e8f5ec" stroke="#15803d" stroke-width="1.5"/>
+  <text x="760" y="90" font-size="13" font-weight="700" fill="#15803d">Human Decision</text>
+  <text x="760" y="110" font-size="11" fill="#111827">Assign → Ack → Close</text>
+  <text x="760" y="128" font-size="11" fill="#5f6b76">No auto-dispatch</text>
+</svg>
+</div>
+
+<div class="two">
+<div class="card"><h2 style="margin-top:0">Data ETA &amp; Telemetry Cadence</h2>
+<ul class="muted small" id="eta-list">
+<li>Loading feed cadence and dataset inventory…</li>
+</ul>
+<div id="summary-note" class="msg">Loading public summary…</div></div>
+<div class="card"><h2 style="margin-top:0">Safety rules &amp; governance</h2><ul class="muted"><li>No auto-dispatch, billing, service, or valve control.</li><li>No wrongdoing verdicts. Connection review is a category, not a finding.</li><li>Confidence is capped when data is stale, missing, estimated, or conflicting.</li><li>Every recommendation carries evidence and an observed-at time.</li></ul></div>
+</div>
+
+<h2>How prioritisation works</h2><div class="grid"><div class="card"><b>Temporal / NRW</b><p class="small muted">Night-flow uplift against a 28-day baseline; apparent loss &amp; billing artifact separation.</p></div>
+<div class="card"><b>Hydraulic stress</b><p class="small muted">Pressure events, feed freshness, open work orders &amp; SLA age.</p></div>
+<div class="card"><b>Citizen reports</b><p class="small muted">Raw → unique after TF-IDF + declared dedup; gazetteer landmark resolution.</p></div>
+<div class="card"><b>Impact / constraints</b><p class="small muted">Critical sites (clinics, schools, hospitals), population, and shift crew limits.</p></div></div>
 <script>
-fetch('/api/public/summary').then(r=>r.json()).then(s=>{document.getElementById('s-dmas').textContent=s.dmas_ranked;document.getElementById('s-deg').textContent=s.feeds_degraded;document.getElementById('s-rev').textContent=s.review_required;document.getElementById('s-asof').textContent=s.as_of;document.getElementById('summary-note').textContent=s.note;}).catch(()=>{document.getElementById('summary-note').textContent='Summary unavailable. The operator API may still be starting.';});
+fetch('/api/public/summary').then(r=>r.json()).then(s=>{
+  document.getElementById('s-dmas').textContent=s.dmas_ranked;
+  const f=s.feed_eta||{};
+  document.getElementById('s-deg').textContent=(f.live??'—')+' live / '+s.feeds_degraded+' deg';
+  document.getElementById('s-rev').textContent=s.review_required;
+  document.getElementById('s-asof').textContent=s.as_of;
+  document.getElementById('s-next').textContent='Next daily ETA: '+(f.next_daily_cadence_utc||'2025-12-02T00:00:00Z');
+  const ds=s.dataset_summary||{}; const cs=s.crew_summary||{};
+  document.getElementById('eta-list').innerHTML=
+    '<li><b>Telemetry cadence:</b> Daily 24h UTC rollover (next '+ (f.next_daily_cadence_utc||'00:00Z') +', 6h from as_of)</li>'+
+    '<li><b>Pressure feeds:</b> '+ (f.live||0) +' live, '+ (f.stale||0) +' stale, '+ (f.offline||0) +' offline (max delay '+ (f.max_delay_minutes||0) +' min)</li>'+
+    '<li><b>Dataset coverage:</b> '+ (ds.real_metrics||0) +' observed rows + '+ (ds.synthetic_metrics||0) +' 28d synthetic baseline rows</li>'+
+    '<li><b>Active crew shift:</b> '+ (cs.crews_available||0) +'/'+ (cs.crews_total||0) +' available ('+ (cs.jobs_capacity||0) +' jobs · '+ (cs.active_shift||'') +')</li>';
+  document.getElementById('summary-note').textContent=s.note;
+}).catch(()=>{document.getElementById('summary-note').textContent='Summary unavailable. The operator API may still be starting.';});
 </script>"""
     return _public_page("Public overview", body, "public")
 

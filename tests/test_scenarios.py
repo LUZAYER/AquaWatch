@@ -74,6 +74,14 @@ def test_ablation_each_role_matters():
         assert q and all(x["review_required"] or x["degraded_mode"] for x in q), role
 
 
+def test_fusion_disabled_triggers_fallback():
+    s, p = fresh()
+    p.disabled_roles.add("fusion")
+    q = p.run_fusion()
+    assert len(q) == 8
+    assert all(x["fallback_ranker"] and x["review_required"] and x["confidence"] <= 0.40 for x in q)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
