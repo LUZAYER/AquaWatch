@@ -1,0 +1,91 @@
+landmark_id,landmark,aliases,dma_id,lat,lon
+LMK-101,Banani Road 11 More,banani road 11 more|banani road 11 more|ban more,DMA-BAN-001,23.79432,90.40869
+LMK-102,Banani Chairman Bari Bazaar,banani chairman bari bazaar|banani chairman bari bazaar|ban bazaar,DMA-BAN-004,23.78902,90.40345
+LMK-103,Gulshan-1 Circle Mosque,gulshan-1 circle mosque|gulshan-1 circle mosque|gul mosque,DMA-GUL-002,23.78242,90.41834
+LMK-104,Gulshan-2 West Gate,gulshan-2 west gate|gulshan-2 west gate|gul gate,DMA-GUL-008,23.79420,90.41366
+LMK-105,Bashundhara Block C School,bashundhara block c school|bashundhara block c school|bsh school,DMA-BSH-003,23.81573,90.43077
+LMK-106,Bashundhara Block G Bridge,bashundhara block g bridge|bashundhara block g bridge|bsh bridge,DMA-BSH-009,23.81948,90.44030
+LMK-107,Baridhara Diplomatic More,baridhara diplomatic more|baridhara diplomatic more|bar more,DMA-BAR-006,23.80115,90.42123
+LMK-108,Baridhara J-Block Bazaar,baridhara j-block bazaar|baridhara j-block bazaar|bar bazaar,DMA-BAR-010,23.80621,90.42595
+LMK-109,Badda Link Road Mosque,badda link road mosque|badda link road mosque|bdr mosque,DMA-BDR-004,23.78172,90.42590
+LMK-110,Middle Badda Bazaar Gate,middle badda bazaar gate|middle badda bazaar gate|bdr gate,DMA-BDR-015,23.77578,90.42464
+LMK-111,Rampura TV Gate School,rampura tv gate school|rampura tv gate school|rmp school,DMA-RMP-002,23.76037,90.42102
+LMK-112,Banasree Block D Bridge,banasree block d bridge|banasree block d bridge|rmp bridge,DMA-RMP-013,23.76167,90.43478
+LMK-113,Khilgaon Taltola More,khilgaon taltola more|khilgaon taltola more|khl more,DMA-KHL-005,23.75172,90.42450
+LMK-114,Malibagh Railgate Bazaar,malibagh railgate bazaar|malibagh railgate bazaar|khl bazaar,DMA-KHL-018,23.75038,90.41267
+LMK-115,Moghbazar Wireless Mosque,moghbazar wireless mosque|moghbazar wireless mosque|mgb mosque,DMA-MGB-006,23.74773,90.40618
+LMK-116,Eskaton Garden Gate,eskaton garden gate|eskaton garden gate|mgb gate,DMA-MGB-011,23.74387,90.39605
+LMK-117,Farmgate Indira Rd School,farmgate indira rd school|farmgate indira rd school|frm school,DMA-FRM-003,23.75513,90.38725
+LMK-118,Tejgaon Industrial Bridge,tejgaon industrial bridge|tejgaon industrial bridge|frm bridge,DMA-FRM-016,23.76482,90.40133
+LMK-119,Kawran Bazar East More,kawran bazar east more|kawran bazar east more|kwr more,DMA-KWR-007,23.75326,90.39489
+LMK-120,Shahbagh More Bazaar,shahbagh more bazaar|shahbagh more bazaar|shb bazaar,DMA-SHB-001,23.73698,90.39608
+LMK-121,Dhanmondi Satmasjid Mosque,dhanmondi satmasjid mosque|dhanmondi satmasjid mosque|dhn mosque,DMA-DHN-009,23.74457,90.37188
+LMK-122,Jigatola Bus Stand Gate,jigatola bus stand gate|jigatola bus stand gate|dhn gate,DMA-DHN-014,23.73864,90.36997
+LMK-123,Kalabagan Lake Circus School,kalabagan lake circus school|kalabagan lake circus school|klb school,DMA-KLB-005,23.74682,90.37987
+LMK-124,Mohammadpur Town Hall Bridge,mohammadpur town hall bridge|mohammadpur town hall bridge|mdp bridge,DMA-MDP-004,23.76128,90.36198
+LMK-125,Adabor Ring Road More,adabor ring road more|adabor ring road more|mdp more,DMA-MDP-012,23.76898,90.35769
+LMK-126,Shyamoli Square Bazaar,shyamoli square bazaar|shyamoli square bazaar|syl bazaar,DMA-SYL-008,23.77575,90.36558
+LMK-127,Kallyanpur Main Rd Mosque,kallyanpur main rd mosque|kallyanpur main rd mosque|klp mosque,DMA-KLP-002,23.78023,90.36048
+LMK-128,Mirpur-1 Zoo Road Gate,mirpur-1 zoo road gate|mirpur-1 zoo road gate|mrz gate,DMA-MRZ-006,23.79613,90.35169
+LMK-129,Mirpur-2 Stadium School,mirpur-2 stadium school|mirpur-2 stadium school|mrz school,DMA-MRZ-014,23.80629,90.36344
+LMK-130,Kazipara Metro Bridge,kazipara metro bridge|kazipara metro bridge|mrz bridge,DMA-MRZ-021,23.79972,90.37382
+LMK-131,Shewrapara West More,shewrapara west more|shewrapara west more|shw more,DMA-SHW-003,23.78881,90.37685
+LMK-132,Kafrul Taltola Bazaar,kafrul taltola bazaar|kafrul taltola bazaar|kfr bazaar,DMA-KFR-009,23.78789,90.38187
+LMK-133,Uttara Sector 3 Mosque,uttara sector 3 mosque|uttara sector 3 mosque|utt mosque,DMA-UTT-004,23.86479,90.39936
+LMK-134,Uttara Sector 11 Gate,uttara sector 11 gate|uttara sector 11 gate|utt gate,DMA-UTT-016,23.87517,90.38655
+LMK-135,Uttara Diabari School,uttara diabari school|uttara diabari school|utt school,DMA-UTT-022,23.87834,90.36415
+LMK-136,Dakshinkhan Bazar Bridge,dakshinkhan bazar bridge|dakshinkhan bazar bridge|dkn bridge,DMA-DKN-005,23.85253,90.42211
+LMK-137,Khilkhet Nikunja 2 More,khilkhet nikunja 2 more|khilkhet nikunja 2 more|khl more,DMA-KHL-025,23.82771,90.42010
+LMK-138,Jatrabari Shanir Akhra Bazaar,jatrabari shanir akhra bazaar|jatrabari shanir akhra bazaar|jtr bazaar,DMA-JTR-010,23.70097,90.45292
+LMK-139,Demra Staff Quarter Mosque,demra staff quarter mosque|demra staff quarter mosque|jtr mosque,DMA-JTR-018,23.72049,90.48248
+LMK-140,Sayedabad Terminal Gate,sayedabad terminal gate|sayedabad terminal gate|syd gate,DMA-SYD-007,23.71537,90.42932
+LMK-141,Lalbagh Fort Area School,lalbagh fort area school|lalbagh fort area school|lbg school,DMA-LBG-004,23.72051,90.38596
+LMK-142,Chawkbazar Urdu Rd Bridge,chawkbazar urdu rd bridge|chawkbazar urdu rd bridge|chw bridge,DMA-CHW-008,23.71386,90.39636
+LMK-143,Banani Road 11 More,banani road 11 more|banani road 11 more|ban more,DMA-BAN-001,23.79526,90.40518
+LMK-144,Banani Chairman Bari Bazaar,banani chairman bari bazaar|banani chairman bari bazaar|ban bazaar,DMA-BAN-004,23.79037,90.40096
+LMK-145,Gulshan-1 Circle Mosque,gulshan-1 circle mosque|gulshan-1 circle mosque|gul mosque,DMA-GUL-002,23.78157,90.41535
+LMK-146,Gulshan-2 West Gate,gulshan-2 west gate|gulshan-2 west gate|gul gate,DMA-GUL-008,23.79329,90.41179
+LMK-147,Bashundhara Block C School,bashundhara block c school|bashundhara block c school|bsh school,DMA-BSH-003,23.81531,90.43032
+LMK-148,Bashundhara Block G Bridge,bashundhara block g bridge|bashundhara block g bridge|bsh bridge,DMA-BSH-009,23.81923,90.43918
+LMK-149,Baridhara Diplomatic More,baridhara diplomatic more|baridhara diplomatic more|bar more,DMA-BAR-006,23.80549,90.42144
+LMK-150,Baridhara J-Block Bazaar,baridhara j-block bazaar|baridhara j-block bazaar|bar bazaar,DMA-BAR-010,23.81011,90.42585
+LMK-151,Badda Link Road Mosque,badda link road mosque|badda link road mosque|bdr mosque,DMA-BDR-004,23.78154,90.42770
+LMK-152,Middle Badda Bazaar Gate,middle badda bazaar gate|middle badda bazaar gate|bdr gate,DMA-BDR-015,23.77212,90.42738
+LMK-153,Rampura TV Gate School,rampura tv gate school|rampura tv gate school|rmp school,DMA-RMP-002,23.76394,90.42148
+LMK-154,Banasree Block D Bridge,banasree block d bridge|banasree block d bridge|rmp bridge,DMA-RMP-013,23.76155,90.43552
+LMK-155,Khilgaon Taltola More,khilgaon taltola more|khilgaon taltola more|khl more,DMA-KHL-005,23.75087,90.42747
+LMK-156,Malibagh Railgate Bazaar,malibagh railgate bazaar|malibagh railgate bazaar|khl bazaar,DMA-KHL-018,23.75052,90.41004
+LMK-157,Moghbazar Wireless Mosque,moghbazar wireless mosque|moghbazar wireless mosque|mgb mosque,DMA-MGB-006,23.75000,90.40308
+LMK-158,Eskaton Garden Gate,eskaton garden gate|eskaton garden gate|mgb gate,DMA-MGB-011,23.74658,90.39582
+LMK-159,Farmgate Indira Rd School,farmgate indira rd school|farmgate indira rd school|frm school,DMA-FRM-003,23.75949,90.38999
+LMK-160,Tejgaon Industrial Bridge,tejgaon industrial bridge|tejgaon industrial bridge|frm bridge,DMA-FRM-016,23.76276,90.40096
+LMK-161,Kawran Bazar East More,kawran bazar east more|kawran bazar east more|kwr more,DMA-KWR-007,23.75007,90.39210
+LMK-162,Shahbagh More Bazaar,shahbagh more bazaar|shahbagh more bazaar|shb bazaar,DMA-SHB-001,23.73887,90.39566
+LMK-163,Dhanmondi Satmasjid Mosque,dhanmondi satmasjid mosque|dhanmondi satmasjid mosque|dhn mosque,DMA-DHN-009,23.74169,90.37592
+LMK-164,Jigatola Bus Stand Gate,jigatola bus stand gate|jigatola bus stand gate|dhn gate,DMA-DHN-014,23.74169,90.37279
+LMK-165,Kalabagan Lake Circus School,kalabagan lake circus school|kalabagan lake circus school|klb school,DMA-KLB-005,23.74583,90.37961
+LMK-166,Mohammadpur Town Hall Bridge,mohammadpur town hall bridge|mohammadpur town hall bridge|mdp bridge,DMA-MDP-004,23.76183,90.35991
+LMK-167,Adabor Ring Road More,adabor ring road more|adabor ring road more|mdp more,DMA-MDP-012,23.77190,90.35769
+LMK-168,Shyamoli Square Bazaar,shyamoli square bazaar|shyamoli square bazaar|syl bazaar,DMA-SYL-008,23.77682,90.36520
+LMK-169,Kallyanpur Main Rd Mosque,kallyanpur main rd mosque|kallyanpur main rd mosque|klp mosque,DMA-KLP-002,23.77942,90.35951
+LMK-170,Mirpur-1 Zoo Road Gate,mirpur-1 zoo road gate|mirpur-1 zoo road gate|mrz gate,DMA-MRZ-006,23.79639,90.35301
+LMK-171,Mirpur-2 Stadium School,mirpur-2 stadium school|mirpur-2 stadium school|mrz school,DMA-MRZ-014,23.80505,90.36199
+LMK-172,Kazipara Metro Bridge,kazipara metro bridge|kazipara metro bridge|mrz bridge,DMA-MRZ-021,23.79776,90.37190
+LMK-173,Shewrapara West More,shewrapara west more|shewrapara west more|shw more,DMA-SHW-003,23.79077,90.37469
+LMK-174,Kafrul Taltola Bazaar,kafrul taltola bazaar|kafrul taltola bazaar|kfr bazaar,DMA-KFR-009,23.78649,90.38219
+LMK-175,Uttara Sector 3 Mosque,uttara sector 3 mosque|uttara sector 3 mosque|utt mosque,DMA-UTT-004,23.86454,90.39641
+LMK-176,Uttara Sector 11 Gate,uttara sector 11 gate|uttara sector 11 gate|utt gate,DMA-UTT-016,23.87795,90.38821
+LMK-177,Uttara Diabari School,uttara diabari school|uttara diabari school|utt school,DMA-UTT-022,23.87871,90.36652
+LMK-178,Dakshinkhan Bazar Bridge,dakshinkhan bazar bridge|dakshinkhan bazar bridge|dkn bridge,DMA-DKN-005,23.85383,90.42079
+LMK-179,Khilkhet Nikunja 2 More,khilkhet nikunja 2 more|khilkhet nikunja 2 more|khl more,DMA-KHL-025,23.82778,90.41759
+LMK-180,Jatrabari Shanir Akhra Bazaar,jatrabari shanir akhra bazaar|jatrabari shanir akhra bazaar|jtr bazaar,DMA-JTR-010,23.70181,90.45273
+LMK-181,Demra Staff Quarter Mosque,demra staff quarter mosque|demra staff quarter mosque|jtr mosque,DMA-JTR-018,23.71996,90.48600
+LMK-182,Sayedabad Terminal Gate,sayedabad terminal gate|sayedabad terminal gate|syd gate,DMA-SYD-007,23.71617,90.42566
+LMK-183,Lalbagh Fort Area School,lalbagh fort area school|lalbagh fort area school|lbg school,DMA-LBG-004,23.71801,90.38907
+LMK-184,Chawkbazar Urdu Rd Bridge,chawkbazar urdu rd bridge|chawkbazar urdu rd bridge|chw bridge,DMA-CHW-008,23.71418,90.39782
+LMK-185,Banani Road 11 More,banani road 11 more|banani road 11 more|ban more,DMA-BAN-001,23.79320,90.40562
+LMK-186,Banani Chairman Bari Bazaar,banani chairman bari bazaar|banani chairman bari bazaar|ban bazaar,DMA-BAN-004,23.78992,90.39936
+LMK-187,Gulshan-1 Circle Mosque,gulshan-1 circle mosque|gulshan-1 circle mosque|gul mosque,DMA-GUL-002,23.77934,90.41706
+LMK-188,Gulshan-2 West Gate,gulshan-2 west gate|gulshan-2 west gate|gul gate,DMA-GUL-008,23.79565,90.41244
+LMK-189,Bashundhara Block C School,bashundhara block c school|bashundhara block c school|bsh school,DMA-BSH-003,23.81412,90.42974
+LMK-190,Bashundhara Block G Bridge,bashundhara block g bridge|bashundhara block g bridge|bsh bridge,DMA-BSH-009,23.82090,90.43966

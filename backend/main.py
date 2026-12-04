@@ -7,8 +7,10 @@ health. Safe wording; no auto-dispatch / no billing / no valve control.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
+import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -17,7 +19,8 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
@@ -30,6 +33,7 @@ from .auth import (
 from .ingestion import DataStore, iso_z, redact_pii, REFERENCE_NOW
 from .intelligence import POLICY_VERSION, ROLE_NAMES, IntelligencePipeline
 from .models import CASE_ACTIONS, CASE_STATUS_MAP, CaseDatabase, CaseTransition
+from .validation import evaluate_offline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("aquapulse.api")
@@ -59,6 +63,25 @@ DEGRADED_TOTAL = Counter("aquapulse_degraded_mode_total", "DMA emissions in degr
 VALID_ROLES = set(ROLE_NAMES) | {"fusion"}
 
 
+DATA_SCALE_DEFAULT = os.environ.get(
+    "AQUAPULSE_DATA_SCALE",
+    "200k" if os.environ.get("AQUAPULSE_LOAD_50K", "1") == "1" else "starter",
+).lower().strip()
+
+
+def _total_records() -> int:
+    return (
+        len(store.dma_master)
+        + len(store.dma_metrics)
+        + len(store.citizen_reports)
+        + len(store.work_orders)
+        + len(store.pressure_events)
+        + len(store.critical_sites)
+        + len(store.gazetteer)
+        + len(store.crews)
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     users = init_user_store(str(os.environ.get("AQUAPULSE_AUTH_DB", ROOT / "aquapulse_auth.db")))
@@ -67,9 +90,14 @@ async def lifespan(app: FastAPI):
     if bootstrap_user and bootstrap_pass and users.get_user(bootstrap_user) is None:
         users.create_user(bootstrap_user, bootstrap_pass, "admin")
         logger.info("Bootstrap admin created from env: %s", bootstrap_user)
-    stats = store.load_baseline()
-    logger.info("Baseline loaded: %s", stats)
+    stats = store.load_baseline(scale=DATA_SCALE_DEFAULT)
+    logger.info("Baseline loaded (scale=%s): %s", DATA_SCALE_DEFAULT, stats)
     logger.info("Auth secret from env: %s", SECRET_FROM_ENV)
+    try:
+        q_warm = pipeline.run_fusion()
+        case_db.ensure_cases_bulk([(f"CASE-{item['dma_id']}", item["dma_id"]) for item in q_warm])
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Startup queue warmup skipped (%s)", e)
     yield
 
 
@@ -78,6 +106,7 @@ VENDOR_DIR = ROOT / "frontend" / "vendor"
 if VENDOR_DIR.exists():
     app.mount("/vendor", StaticFiles(directory=str(VENDOR_DIR)), name="vendor")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=1)
 
 
 @app.middleware("http")
@@ -119,6 +148,8 @@ def health():
         "status": "ok",
         "policy_version": POLICY_VERSION,
         "reference_now_utc": iso_z(REFERENCE_NOW),
+        "dataset_mode": store.dataset_scale,
+        "total_records": _total_records(),
         "dmas_loaded": len(store.dma_master),
         "metrics_total": len(store.dma_metrics),
         "synthetic_baseline_rows": sum(1 for r in store.dma_metrics if r.get("is_synthetic")),
@@ -138,6 +169,10 @@ def metrics():
 # ------------------------------------------------------------------
 # Ranked queue (fusion)
 # ------------------------------------------------------------------
+_QUEUE_JSON_CACHE: Dict[str, Any] = {"key": None, "bytes": b""}
+_QUEUE_CACHE_LOCK = threading.Lock()
+
+
 @app.get("/api/queue")
 def get_ranked_queue(user: dict | None = Depends(current_user_or_public)):
     if not PUBLIC_QUEUE and user is None:
@@ -145,63 +180,96 @@ def get_ranked_queue(user: dict | None = Depends(current_user_or_public)):
     FUSION_RUNS.inc()
     for r in ROLE_NAMES:
         ROLE_EXECUTIONS.labels(r).inc()
-    queue = pipeline.run_fusion()
-    db_readonly = False
-    for item in queue:
-        if item.get("fallback_ranker"):
-            FUSION_FALLBACK.inc()
-        for reason in item.get("degraded_reasons", []):
-            DEGRADED_TOTAL.labels(reason).inc()
-        cid = f"CASE-{item['dma_id']}"
+
+    cache_key = (
+        store.data_version,
+        case_db.version,
+        tuple(sorted(pipeline.disabled_roles)),
+        len(store.dma_metrics),
+        len(store.citizen_reports),
+        len(store.pressure_events),
+        len(store.work_orders),
+        len(store.crews),
+    )
+    if _QUEUE_JSON_CACHE["key"] == cache_key and _QUEUE_JSON_CACHE["bytes"]:
+        now_b = datetime.now(timezone.utc).isoformat().encode()
+        return Response(content=_QUEUE_JSON_CACHE["bytes"].replace(b"__GEN_AT__", now_b, 1), media_type="application/json")
+
+    with _QUEUE_CACHE_LOCK:
+        if _QUEUE_JSON_CACHE["key"] == cache_key and _QUEUE_JSON_CACHE["bytes"]:
+            now_b = datetime.now(timezone.utc).isoformat().encode()
+            return Response(content=_QUEUE_JSON_CACHE["bytes"].replace(b"__GEN_AT__", now_b, 1), media_type="application/json")
+
+        queue = pipeline.run_fusion()
+        db_readonly = False
+        case_map: Dict[str, Dict[str, Any]] = {}
         try:
-            case = case_db.ensure_case(cid, item["dma_id"])
+            case_map = case_db.ensure_cases_bulk([(f"CASE-{item['dma_id']}", item["dma_id"]) for item in queue])
         except Exception as e:  # noqa: BLE001 - DB issue -> read-only snapshot fallback
             db_readonly = True
-            logger.warning("Case DB unavailable for %s (%s); serving read-only fallback", cid, e)
-            case = {"case_id": cid, "dma_id": item["dma_id"], "status": "open", "owner": "unassigned", "audit": [], "readonly": True}
-        item["case"] = case
-    available = [c for c in store.crews if c.get("status") == "available"]
-    capacity = {
-        "crews_total": len(store.crews),
-        "crews_available": len(available),
-        "jobs_capacity": sum(int(c.get("max_jobs_per_shift") or 1) for c in available),
-        "crews": [
-            {
-                "crew_id": c.get("crew_id"),
-                "crew_name": c.get("crew_name"),
-                "crew_type": c.get("crew_type"),
-                "assignee_role": c.get("assignee_role"),
-                "shift": c.get("shift"),
-                "shift_start": c.get("shift_start"),
-                "shift_end": c.get("shift_end"),
-                "status": c.get("status"),
-                "zone_code": c.get("base_zone_code"),
-                "max_jobs_per_shift": int(c.get("max_jobs_per_shift") or 1),
+            logger.warning("Case DB unavailable (%s); serving read-only fallback", e)
+
+        for item in queue:
+            if item.get("fallback_ranker"):
+                FUSION_FALLBACK.inc()
+            for reason in item.get("degraded_reasons", []):
+                DEGRADED_TOTAL.labels(reason).inc()
+            cid = f"CASE-{item['dma_id']}"
+            item["case"] = case_map.get(cid) or {
+                "case_id": cid, "dma_id": item["dma_id"], "status": "open",
+                "owner": "unassigned", "audit": [], "readonly": db_readonly,
             }
-            for c in store.crews
-        ],
-    }
-    return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "reference_now_utc": iso_z(REFERENCE_NOW),
-        "policy_version": POLICY_VERSION,
-        "fusion_weights": {"temporal_nrw": 0.40, "hydraulic_stress": 0.25, "citizen_reports": 0.20, "impact_constraints": 0.15},
-        "active_scenarios": store.active_scenarios,
-        "disabled_roles": sorted(pipeline.disabled_roles),
-        "degraded_count": sum(1 for i in queue if i["degraded_mode"]),
-        "review_required_count": sum(1 for i in queue if i["review_required"]),
-        "db_readonly": db_readonly,
-        "capacity": capacity,
-        "queue": queue,
-    }
+        available = [c for c in store.crews if c.get("status") == "available"]
+        capacity = {
+            "crews_total": len(store.crews),
+            "crews_available": len(available),
+            "jobs_capacity": sum(int(c.get("max_jobs_per_shift") or 1) for c in available),
+            "crews": [
+                {
+                    "crew_id": c.get("crew_id"),
+                    "crew_name": c.get("crew_name"),
+                    "crew_type": c.get("crew_type"),
+                    "assignee_role": c.get("assignee_role"),
+                    "shift": c.get("shift"),
+                    "shift_start": c.get("shift_start"),
+                    "shift_end": c.get("shift_end"),
+                    "status": c.get("status"),
+                    "zone_code": c.get("base_zone_code"),
+                    "max_jobs_per_shift": int(c.get("max_jobs_per_shift") or 1),
+                }
+                for c in store.crews
+            ],
+        }
+        payload = {
+            "generated_at": "__GEN_AT__",
+            "reference_now_utc": iso_z(REFERENCE_NOW),
+            "policy_version": POLICY_VERSION,
+            "fusion_weights": {"temporal_nrw": 0.40, "hydraulic_stress": 0.25, "citizen_reports": 0.20, "impact_constraints": 0.15},
+            "active_scenarios": store.active_scenarios,
+            "disabled_roles": sorted(pipeline.disabled_roles),
+            "degraded_count": sum(1 for i in queue if i["degraded_mode"]),
+            "review_required_count": sum(1 for i in queue if i["review_required"]),
+            "db_readonly": db_readonly,
+            "dataset_mode": store.dataset_scale,
+            "total_records": _total_records(),
+            "capacity": capacity,
+            "queue": queue,
+        }
+        raw_bytes = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        if not db_readonly:
+            _QUEUE_JSON_CACHE["key"] = cache_key
+            _QUEUE_JSON_CACHE["bytes"] = raw_bytes
+        now_b = datetime.now(timezone.utc).isoformat().encode()
+        return Response(content=raw_bytes.replace(b"__GEN_AT__", now_b, 1), media_type="application/json")
 
 
 @app.get("/api/map")
 def get_map(user: dict = Depends(get_current_user)):
-    mapped_reports = []
-    for r in store.citizen_reports:
-        mapped_dma, ambiguous = pipeline._map_report_to_dma(r)
-        mapped_reports.append({
+    pipeline.role_citizen_reports()
+    mapped_all = pipeline._reports_mapped_rows
+    recent_reports = sorted(mapped_all, key=lambda x: str(x[0].get("ts") or ""), reverse=True)[:250]
+    mapped_reports = [
+        {
             "report_id": r.get("report_id"),
             "ts": r.get("ts"),
             "channel": r.get("channel"),
@@ -214,13 +282,17 @@ def get_map(user: dict = Depends(get_current_user)):
             "lat": r.get("lat"),
             "lon": r.get("lon"),
             "duplicate_of": r.get("duplicate_of"),
-        })
+        }
+        for r, mapped_dma, ambiguous in recent_reports
+    ]
+    recent_pe = sorted(store.pressure_events, key=lambda x: str(x.get("ts_start") or ""), reverse=True)[:200]
+    recent_wo = sorted(store.work_orders.values(), key=lambda x: str(x.get("opened_at") or ""), reverse=True)[:200]
     return {
         "dmas": list(store.dma_master.values()),
         "boundaries": store.boundaries,
         "critical_sites": store.critical_sites,
-        "pressure_events": store.pressure_events,
-        "work_orders": list(store.work_orders.values()),
+        "pressure_events": recent_pe,
+        "work_orders": recent_wo,
         "landmarks": [
             {
                 "landmark_id": g.get("landmark_id"),
@@ -234,6 +306,12 @@ def get_map(user: dict = Depends(get_current_user)):
         ],
         "citizen_reports": mapped_reports,
         "pressure_feed_status": list(store.pressure_feed_status.values()),
+        "total_counts": {
+            "dmas": len(store.dma_master),
+            "citizen_reports": len(store.citizen_reports),
+            "pressure_events": len(store.pressure_events),
+            "work_orders": len(store.work_orders),
+        },
     }
 
 
@@ -318,10 +396,22 @@ def replay_scenario(scenario_id: str, user: dict = Depends(require_role(*SCENARI
 @app.post("/api/scenarios/reset")
 def reset_baseline(user: dict = Depends(require_role(*SCENARIO_PERMISSION))):
     pipeline.disabled_roles.clear()
-    stats = store.load_baseline()
+    stats = store.load_baseline(scale=store.dataset_scale)
     case_db.reset()
-    logger.info("Reset to baseline")
-    return {"ok": True, "stats": stats}
+    logger.info("Reset to baseline (scale=%s)", store.dataset_scale)
+    return {"ok": True, "stats": stats, "dataset_mode": store.dataset_scale}
+
+
+@app.post("/api/dataset/mode/{mode}")
+def switch_dataset_mode(mode: str, user: dict = Depends(require_role(*SCENARIO_PERMISSION))):
+    m = mode.lower().strip()
+    if m not in ("200k", "50k", "starter"):
+        raise HTTPException(status_code=400, detail="mode must be '200k', '50k', or 'starter'")
+    pipeline.disabled_roles.clear()
+    stats = store.load_baseline(scale=m)
+    case_db.reset()
+    logger.info("Switched dataset mode to %s: %s", m, stats)
+    return {"ok": True, "dataset_mode": m, "total_records": _total_records(), "stats": stats}
 
 
 # ------------------------------------------------------------------
@@ -398,32 +488,55 @@ def api_version():
 
 
 @app.get("/api/reports")
-def api_reports(dma_id: str | None = None, user: dict = Depends(get_current_user)):
+def api_reports(
+    dma_id: str | None = None,
+    q: str | None = None,
+    limit: int = 150,
+    offset: int = 0,
+    user: dict = Depends(get_current_user),
+):
     """Evidence-bound report stream. Raw report text is PII-redacted.
 
     Derives unique/duplicate/ambiguous readings from the same role logic used
     for ranking (`pipeline._dedup_reports`, `pipeline._map_report_to_dma`); no
     invented readings. Ambiguous reports are not assigned to a DMA.
     """
-    rows = []
-    ambiguous_unassigned = 0
-    for r in store.citizen_reports:
-        mapped_dma, ambiguous = pipeline._map_report_to_dma(r)
-        if ambiguous:
-            ambiguous_unassigned += 1
-        if dma_id is None or mapped_dma == dma_id:
-            rows.append((r, mapped_dma, ambiguous))
+    nlp_summary = pipeline.role_citizen_reports()
+    mapped_all = pipeline._reports_mapped_rows
+    ambiguous_unassigned = nlp_summary.get("_meta", {}).get("ambiguous_count", 0)
 
-    raw_rows = [item[0] for item in rows]
-    unique_idx = set(pipeline._dedup_reports(raw_rows)) if raw_rows else set()
+    q_l = (q or "").strip().lower()
+    rows = []
+    for r, mapped_dma, ambiguous in mapped_all:
+        if dma_id is not None and mapped_dma != dma_id:
+            continue
+        if q_l:
+            hay = f"{r.get('report_id','')} {mapped_dma or ''} {r.get('landmark','')} {r.get('text','')} {r.get('channel','')}".lower()
+            if q_l not in hay:
+                continue
+        rows.append((r, mapped_dma, ambiguous))
+
+    rows.sort(key=lambda item: str(item[0].get("ts") or ""), reverse=True)
+    if dma_id is not None:
+        raw_rows = [item[0] for item in rows]
+        unique_total = len(pipeline._dedup_reports(raw_rows)) if raw_rows else 0
+        unique_idx = set(pipeline._dedup_reports(raw_rows)) if raw_rows else set()
+    else:
+        unique_total = sum(v.get("unique_count", 0) for k, v in nlp_summary.items() if k != "_meta")
+        unique_idx = set()
+
+    safe_limit = max(1, min(limit, 500))
+    safe_offset = max(0, offset)
+    page_rows = rows[safe_offset:safe_offset + safe_limit]
     out = []
-    for i, (r, mapped_dma, ambiguous) in enumerate(rows):
+    for i, (r, mapped_dma, ambiguous) in enumerate(page_rows):
         chan = str(r.get("channel") or "unknown")
         txt = redact_pii(str(r.get("text") or ""))
         dup = bool(r.get("duplicate_of"))
+        is_orig = (i + safe_offset in unique_idx) if dma_id is not None else (not dup and not ambiguous)
         reading = ("Duplicate — declared" if dup else
                    "Ambiguous — needs review" if ambiguous else
-                   "Original" if i in unique_idx else "Joined by topic")
+                   "Original" if is_orig else "Joined by topic")
         out.append({
             "report_id": r.get("report_id"), "ts": r.get("ts"), "channel": chan,
             "text": txt, "reading": reading, "language": r.get("language"),
@@ -431,21 +544,32 @@ def api_reports(dma_id: str | None = None, user: dict = Depends(get_current_user
             "mapped_dma_id": mapped_dma, "duplicate_of": r.get("duplicate_of"),
             "lat": r.get("lat"), "lon": r.get("lon"),
         })
-    return {"dma_id": dma_id, "raw": len(out),
-            "unique": len(unique_idx), "ambiguous_unassigned": ambiguous_unassigned, "reports": out}
+    return {
+        "dma_id": dma_id,
+        "raw": len(rows),
+        "unique": unique_total,
+        "ambiguous_unassigned": ambiguous_unassigned,
+        "limit": safe_limit,
+        "offset": safe_offset,
+        "reports": out,
+    }
 
 
 @app.get("/api/system")
 def api_system(user: dict = Depends(get_current_user)):
     real_metrics = sum(1 for r in store.dma_metrics if not r.get("is_synthetic"))
     synth_metrics = len(store.dma_metrics) - real_metrics
+    recent_wos = sorted(store.work_orders.values(), key=lambda x: str(x.get("opened_at") or ""), reverse=True)[:120]
+    recent_pes = sorted(store.pressure_events, key=lambda x: str(x.get("ts_start") or ""), reverse=True)[:120]
     return {"status": "ok", "policy_version": POLICY_VERSION, "app_version": "1.0.0",
             "as_of": iso_z(REFERENCE_NOW), "active_scenarios": store.active_scenarios,
+            "dataset_mode": store.dataset_scale,
+            "total_records": _total_records(),
             "disabled_roles": sorted(pipeline.disabled_roles),
             "sensors": list(store.pressure_feed_status.values()),
             "crews": store.crews,
-            "work_orders": list(store.work_orders.values()),
-            "pressure_events": store.pressure_events,
+            "work_orders": recent_wos,
+            "pressure_events": recent_pes,
             "landmarks": [
                 {"landmark_id": g.get("landmark_id"), "landmark": g.get("landmark"), "dma_id": g.get("dma_id"), "aliases": g.get("aliases")}
                 for g in store.gazetteer
@@ -461,10 +585,244 @@ def api_system(user: dict = Depends(get_current_user)):
                 "landmarks": len(store.gazetteer),
                 "boundary_polygons": len(store.boundaries.get("features", [])),
                 "crews": len(store.crews),
+                "total_records": _total_records(),
             },
             "rejects": store.rejected_ingest_log[-50:],
             "case_count": len(case_db.all_cases()),
             "safe_mode": "human-owned; no auto-dispatch; no auto billing/service; suspected loss needs verification"}
+
+
+_VAL_CACHE: Dict[str, Any] = {}
+
+
+@app.get("/api/validation/metrics")
+def api_validation_metrics(user: dict = Depends(get_current_user)):
+    scale_key = store.dataset_scale
+    if scale_key not in _VAL_CACHE:
+        _VAL_CACHE[scale_key] = evaluate_offline(DATA_PACK_DIR, scale=scale_key if scale_key in ("50k", "200k") else "starter")
+    return {"dataset_mode": scale_key, "metrics": _VAL_CACHE[scale_key]}
+
+
+# ------------------------------------------------------------------
+# Live Database & Dataset Table Explorer (/api/db/*)
+# ------------------------------------------------------------------
+_DB_TABLE_META = [
+    ("dma_metrics", "Schema Store", ["dma_id", "ts", "inflow_kl", "metered_consumption_kl", "night_flow_kl_h", "data_quality_flags", "is_synthetic", "source"]),
+    ("citizen_reports", "Schema Store", ["report_id", "ts", "channel", "language", "landmark", "dma_id_hint", "duplicate_of", "text"]),
+    ("pressure_events", "Schema Store", ["event_id", "dma_id", "ts_start", "severity", "pressure_kpa", "sensor_id", "feed_status"]),
+    ("work_orders", "Schema Store", ["wo_id", "dma_id", "opened_at", "type", "status", "priority_hint", "sla_hours_remaining", "assignee_role", "resolution_code"]),
+    ("dma_master", "Schema Store", ["dma_id", "name", "zone_code", "centroid_lat", "centroid_lon", "population_est", "pipe_km_est"]),
+    ("critical_sites", "Schema Store", ["site_id", "name", "site_type", "dma_id", "lat", "lon"]),
+    ("landmark_gazetteer", "Schema Store", ["landmark_id", "landmark", "dma_id", "lat", "lon", "aliases"]),
+    ("crews", "Schema Store", ["crew_id", "crew_name", "crew_type", "shift", "status", "base_zone_code", "max_jobs_per_shift"]),
+    ("cases", "SQLite (cases)", ["case_id", "dma_id", "status", "owner", "created_at", "updated_at", "audit_count"]),
+    ("case_audit", "SQLite (case_audit)", ["case_id", "ts", "action", "status", "owner", "resolution_code", "notes"]),
+    ("users", "SQLite (users)", ["username", "role", "created_at"]),
+    ("rejected_ingest_log", "Schema Store", ["logged_at", "source", "row_index", "dma_id", "errors"]),
+]
+_DB_META_MAP = {name: (engine, cols) for name, engine, cols in _DB_TABLE_META}
+
+
+def _db_format_row(table: str, row: Dict[str, Any]) -> Dict[str, Any]:
+    if table == "dma_metrics":
+        return {
+            "dma_id": row.get("dma_id"),
+            "ts": row.get("ts"),
+            "inflow_kl": row.get("inflow_kl"),
+            "metered_consumption_kl": row.get("metered_consumption_kl"),
+            "night_flow_kl_h": row.get("night_flow_kl_h"),
+            "data_quality_flags": "|".join(row.get("data_quality_flags") or []),
+            "is_synthetic": bool(row.get("is_synthetic")),
+            "source": row.get("source"),
+        }
+    if table == "citizen_reports":
+        return {
+            "report_id": row.get("report_id"),
+            "ts": row.get("ts"),
+            "channel": row.get("channel"),
+            "language": row.get("language"),
+            "landmark": row.get("landmark") or "—",
+            "dma_id_hint": row.get("dma_id_hint") or "—",
+            "duplicate_of": row.get("duplicate_of") or "—",
+            "text": redact_pii(str(row.get("text") or "")),
+        }
+    if table == "rejected_ingest_log":
+        return {
+            "logged_at": row.get("logged_at"),
+            "source": row.get("source"),
+            "row_index": row.get("row_index"),
+            "dma_id": row.get("dma_id") or "—",
+            "errors": " · ".join(row.get("errors") or []),
+        }
+    cols = _DB_META_MAP[table][1]
+    return {c: row.get(c) for c in cols}
+
+
+def _db_raw_sequence(table: str, user: dict, dma_id: Optional[str]) -> List[Dict[str, Any]]:
+    if table == "dma_metrics":
+        if dma_id:
+            return list(reversed(store.metrics_by_dma.get(dma_id, [])))
+        return store.dma_metrics
+    if table == "citizen_reports":
+        return store.citizen_reports
+    if table == "pressure_events":
+        return store.events_by_dma.get(dma_id, []) if dma_id else store.pressure_events
+    if table == "work_orders":
+        return store.work_orders_by_dma.get(dma_id, []) if dma_id else list(store.work_orders.values())
+    if table == "dma_master":
+        return [store.dma_master[dma_id]] if (dma_id and dma_id in store.dma_master) else list(store.dma_master.values())
+    if table == "critical_sites":
+        return store.sites_by_dma.get(dma_id, []) if dma_id else store.critical_sites
+    if table == "landmark_gazetteer":
+        return store.gazetteer
+    if table == "crews":
+        return store.crews
+    if table == "cases":
+        rows = case_db.all_cases()
+        return [
+            {**c, "audit_count": len(c.get("audit") or [])}
+            for c in rows
+            if not dma_id or c.get("dma_id") == dma_id
+        ]
+    if table == "case_audit":
+        out = []
+        for c in case_db.all_cases():
+            if dma_id and c.get("dma_id") != dma_id:
+                continue
+            for a in c.get("audit") or []:
+                out.append({"case_id": c["case_id"], **a})
+        out.reverse()
+        return out
+    if table == "users":
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin role required to inspect users table")
+        return _store().list_users()
+    if table == "rejected_ingest_log":
+        return list(reversed(store.rejected_ingest_log))
+    raise HTTPException(status_code=404, detail=f"Unknown table: {table}")
+
+
+@app.get("/api/db/overview")
+def db_overview(user: dict = Depends(get_current_user)):
+    cases = case_db.all_cases()
+    audit_count = sum(len(c.get("audit") or []) for c in cases)
+    users_count = _store().count_users() if user.get("role") == "admin" else None
+    counts_map = {
+        "dma_metrics": len(store.dma_metrics),
+        "citizen_reports": len(store.citizen_reports),
+        "pressure_events": len(store.pressure_events),
+        "work_orders": len(store.work_orders),
+        "dma_master": len(store.dma_master),
+        "critical_sites": len(store.critical_sites),
+        "landmark_gazetteer": len(store.gazetteer),
+        "crews": len(store.crews),
+        "cases": len(cases),
+        "case_audit": audit_count,
+        "users": users_count,
+        "rejected_ingest_log": len(store.rejected_ingest_log),
+    }
+    tables = [
+        {
+            "name": name,
+            "engine": engine,
+            "columns": cols,
+            "row_count": counts_map.get(name),
+            "restricted": (name == "users" and user.get("role") != "admin"),
+        }
+        for name, engine, cols in _DB_TABLE_META
+    ]
+    return {
+        "dataset_mode": store.dataset_scale,
+        "total_records": _total_records(),
+        "sqlite_records": len(cases) + audit_count + (users_count or 0),
+        "tables": tables,
+    }
+
+
+@app.get("/api/db/table/{table_name}")
+def db_table_rows(
+    table_name: str,
+    dma_id: str | None = None,
+    q: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    user: dict = Depends(get_current_user),
+):
+    if table_name not in _DB_META_MAP:
+        raise HTTPException(status_code=404, detail=f"Unknown table: {table_name}")
+    engine, cols = _DB_META_MAP[table_name]
+    dma_filter = (dma_id or "").strip() or None
+    q_l = (q or "").strip().lower()
+    safe_limit = max(1, min(limit, 200))
+    safe_offset = max(0, offset)
+
+    raw_seq = _db_raw_sequence(table_name, user, dma_filter)
+    total_rows = len(raw_seq)
+
+    # Fast O(limit) slice when no text/extra filter needed
+    if not q_l and not (dma_filter and table_name in ("citizen_reports", "landmark_gazetteer", "rejected_ingest_log")):
+        if table_name == "dma_metrics" and not dma_filter:
+            # Reverse order without copying 170k list
+            end = max(0, total_rows - safe_offset)
+            start = max(0, end - safe_limit)
+            slice_rows = [raw_seq[i] for i in range(end - 1, start - 1, -1)]
+        else:
+            slice_rows = raw_seq[safe_offset:safe_offset + safe_limit]
+        return {
+            "table": table_name,
+            "engine": engine,
+            "columns": cols,
+            "total_rows": total_rows,
+            "filtered_rows": total_rows,
+            "limit": safe_limit,
+            "offset": safe_offset,
+            "rows": [_db_format_row(table_name, r) for r in slice_rows],
+        }
+
+    # Filtered scan
+    matched: List[Dict[str, Any]] = []
+    iter_seq = reversed(raw_seq) if (table_name == "dma_metrics" and not dma_filter) else raw_seq
+    for r in iter_seq:
+        if dma_filter and table_name in ("citizen_reports", "landmark_gazetteer", "rejected_ingest_log"):
+            if (r.get("dma_id") or r.get("dma_id_hint")) != dma_filter:
+                continue
+        fmt = _db_format_row(table_name, r)
+        if q_l and not any(q_l in str(v).lower() for v in fmt.values() if v is not None):
+            continue
+        matched.append(fmt)
+
+    return {
+        "table": table_name,
+        "engine": engine,
+        "columns": cols,
+        "total_rows": total_rows,
+        "filtered_rows": len(matched),
+        "limit": safe_limit,
+        "offset": safe_offset,
+        "rows": matched[safe_offset:safe_offset + safe_limit],
+    }
+
+
+@app.get("/api/db/table/{table_name}/export")
+def db_table_export(
+    table_name: str,
+    fmt: str = "json",
+    dma_id: str | None = None,
+    q: str | None = None,
+    limit: int = 1000,
+    user: dict = Depends(get_current_user),
+):
+    safe_limit = max(1, min(limit, 5000))
+    res = db_table_rows(table_name, dma_id=dma_id, q=q, limit=safe_limit, offset=0, user=user)
+    if fmt.lower() == "csv":
+        import io, csv as _csv
+        buf = io.StringIO()
+        w = _csv.writer(buf)
+        w.writerow(res["columns"])
+        for row in res["rows"]:
+            w.writerow([row.get(c, "") for c in res["columns"]])
+        return PlainTextResponse(buf.getvalue(), media_type="text/csv")
+    return res
 
 
 @app.get("/api/public/summary")
@@ -482,6 +840,8 @@ def api_public_summary():
         "as_of": iso_z(REFERENCE_NOW),
         "policy_version": POLICY_VERSION,
         "app_version": "1.0.0",
+        "dataset_mode": store.dataset_scale,
+        "total_records": _total_records(),
         "dmas_ranked": len(queue),
         "feeds_degraded": sum(1 for i in queue if i.get("degraded_mode")),
         "review_required": sum(1 for i in queue if i.get("review_required")),

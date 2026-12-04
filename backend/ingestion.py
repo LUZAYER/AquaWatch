@@ -126,13 +126,122 @@ class DataStore:
         self.pressure_feed_status: Dict[str, Dict[str, Any]] = {}
         self.rejected_ingest_log: List[Dict[str, Any]] = []
         self.active_scenarios: List[str] = []
+        self.scale_50k_enabled: bool = False
+        self.scale_50k_records: int = 0
+        self.dataset_scale: str = "starter"
+        self.scale_records: int = 0
+        self.data_version: int = 0
+        self.metrics_by_dma: Dict[str, List[Dict[str, Any]]] = {}
+        self.events_by_dma: Dict[str, List[Dict[str, Any]]] = {}
+        self.work_orders_by_dma: Dict[str, List[Dict[str, Any]]] = {}
+        self.sites_by_dma: Dict[str, List[Dict[str, Any]]] = {}
+        self.reports_version: int = 0
+
+    def _rebuild_indexes(self) -> None:
+        m_idx: Dict[str, List[Dict[str, Any]]] = {d: [] for d in self.dma_master}
+        for r in self.dma_metrics:
+            m_idx.setdefault(r["dma_id"], []).append(r)
+        for rows in m_idx.values():
+            rows.sort(key=lambda x: x["ts"])
+        self.metrics_by_dma = m_idx
+
+        e_idx: Dict[str, List[Dict[str, Any]]] = {d: [] for d in self.dma_master}
+        for ev in self.pressure_events:
+            if ev.get("dma_id"):
+                e_idx.setdefault(ev["dma_id"], []).append(ev)
+        for evs in e_idx.values():
+            evs.sort(key=lambda x: x.get("ts_start") or "")
+        self.events_by_dma = e_idx
+
+        w_idx: Dict[str, List[Dict[str, Any]]] = {d: [] for d in self.dma_master}
+        for w in self.work_orders.values():
+            if w.get("dma_id"):
+                w_idx.setdefault(w["dma_id"], []).append(w)
+        self.work_orders_by_dma = w_idx
+
+        s_idx: Dict[str, List[Dict[str, Any]]] = {d: [] for d in self.dma_master}
+        for s in self.critical_sites:
+            if s.get("dma_id"):
+                s_idx.setdefault(s["dma_id"], []).append(s)
+        self.sites_by_dma = s_idx
+        self.reports_version += 1
+        self.data_version += 1
+
+    def _load_scale_pack(self, scale_dir: Path, suffix: str, tag: str) -> int:
+        added_dmas = self._read_csv(scale_dir / f"dma_master_{suffix}.csv")
+        for row in added_dmas:
+            dma_id = clean_null(row.get("dma_id"))
+            if dma_id and dma_id not in self.dma_master:
+                self.dma_master[dma_id] = row
+
+        raw_metrics = self._read_csv(scale_dir / f"dma_metrics_{suffix}.csv")
+        valid_metrics, _ = self.validate_and_ingest_metrics(raw_metrics, source=tag, append=False)
+        self.dma_metrics.extend(valid_metrics)
+        self.dma_metrics.sort(key=lambda x: (x["dma_id"], x["ts"]))
+
+        rep_rows = [self._clean_report(r) for r in self._read_csv(scale_dir / f"citizen_reports_{suffix}.csv")]
+        self.citizen_reports.extend(rep_rows)
+
+        wo_rows = self._read_csv(scale_dir / f"work_orders_{suffix}.csv")
+        for row in wo_rows:
+            row["assignee_role"] = clean_null(row.get("assignee_role"))
+            opened = row.get("opened_at") or row.get("created_at") or iso_z(REFERENCE_NOW)
+            row["opened_at"] = opened
+            row.pop("created_at", None)
+            row["audit_history"] = [{
+                "ts": opened,
+                "action": f"imported_{tag}",
+                "status": row.get("status", "open"),
+                "owner": row.get("assignee_role") or "unassigned",
+                "notes": f"Loaded from {tag} dataset",
+            }]
+            self.work_orders[row["wo_id"]] = row
+
+        pe_rows = self._read_csv(scale_dir / f"pressure_events_{suffix}.csv")
+        self.pressure_events.extend(pe_rows)
+
+        cs_rows = self._read_csv(scale_dir / f"critical_sites_{suffix}.csv")
+        self.critical_sites.extend(cs_rows)
+
+        cr_rows = self._read_csv(scale_dir / f"crews_{suffix}.csv")
+        for row in cr_rows:
+            row["assignee_role"] = clean_null(row.get("assignee_role"))
+            row["status"] = (clean_null(row.get("status")) or "available").lower()
+            self.crews.append(row)
+
+        gaz_rows = self._read_csv(scale_dir / f"landmark_gazetteer_{suffix}.csv")
+        for row in gaz_rows:
+            aliases = [a.strip().lower() for a in str(row.get("aliases", "")).split("|") if a.strip()]
+            landmark = clean_null(row.get("landmark")) or clean_null(row.get("landmark_name"))
+            if landmark:
+                aliases.append(landmark.strip().lower())
+            row["landmark"] = landmark
+            row["alias_list"] = sorted(set(aliases))
+            self.gazetteer.append(row)
+
+        geo_file = scale_dir / f"dma_boundaries_{suffix}.geojson"
+        if geo_file.exists():
+            b_data = json.loads(geo_file.read_text(encoding="utf-8"))
+            self.boundaries["features"].extend(b_data.get("features", []))
+
+        return (
+            len(added_dmas) + len(valid_metrics) + len(rep_rows) + len(wo_rows)
+            + len(pe_rows) + len(cs_rows) + len(cr_rows) + len(gaz_rows)
+        )
 
     # ------------------------------------------------------------------
-    def load_baseline(self) -> Dict[str, int]:
+    def load_baseline(self, include_50k: bool = False, scale: Optional[str] = None) -> Dict[str, int]:
         samples = self.data_dir / "samples"
         self.rejected_ingest_log.clear()
         self.active_scenarios.clear()
         self.pressure_feed_status.clear()
+        req_scale = (scale or ("50k" if include_50k else "starter")).lower().strip()
+        if req_scale not in ("starter", "50k", "200k"):
+            req_scale = "starter"
+        self.scale_50k_enabled = (req_scale == "50k")
+        self.scale_50k_records = 0
+        self.dataset_scale = req_scale
+        self.scale_records = 0
 
         # 1. DMA master --------------------------------------------------
         self.dma_master = {}
@@ -191,15 +300,26 @@ class DataStore:
         geo_path = samples / "dma_boundaries.geojson"
         if geo_path.exists():
             self.boundaries = json.loads(geo_path.read_text(encoding="utf-8"))
+        else:
+            self.boundaries = {"type": "FeatureCollection", "features": []}
+
+        # 6b. Optional extended scale pack (50k or 200k) -----------------
+        if req_scale in ("50k", "200k"):
+            scale_dir = self.data_dir / f"scale_{req_scale}"
+            if scale_dir.exists():
+                loaded = self._load_scale_pack(scale_dir, req_scale, f"scale_{req_scale}")
+                self.scale_records = loaded
+                if req_scale == "50k":
+                    self.scale_50k_records = loaded
+            else:
+                self.dataset_scale = "starter"
+                self.scale_50k_enabled = False
+
+        self._rebuild_indexes()
 
         # 7. Per-DMA pressure feed status default (bound to pressure_events + dma_metrics)
-        events_by_dma: Dict[str, List[Dict[str, Any]]] = {}
-        for ev in self.pressure_events:
-            if ev.get("dma_id"):
-                events_by_dma.setdefault(ev["dma_id"], []).append(ev)
-
         for dma_id in self.dma_master:
-            dma_evs = sorted(events_by_dma.get(dma_id, []), key=lambda x: x.get("ts_start") or "")
+            dma_evs = self.events_by_dma.get(dma_id, [])
             latest_ev = dma_evs[-1] if dma_evs else None
             last_real = self._last_real_metric(dma_id)
             last_obs_ts = last_real["ts"] if last_real else self._last_metric_ts(dma_id)
@@ -227,6 +347,9 @@ class DataStore:
             "work_orders": len(self.work_orders),
             "crews": len(self.crews),
             "rejected_ingest_count": len(self.rejected_ingest_log),
+            "scale_50k_records": self.scale_50k_records,
+            "scale_records": self.scale_records,
+            "dataset_scale": self.dataset_scale,
         }
 
     # ------------------------------------------------------------------
@@ -242,12 +365,6 @@ class DataStore:
                 row[k] = None
         row["text"] = str(row.get("text", "") or "")
         return row
-
-    def _last_metric_ts(self, dma_id: str) -> Optional[str]:
-        rows = [r for r in self.dma_metrics if r["dma_id"] == dma_id]
-        if not rows:
-            return None
-        return sorted(rows, key=lambda x: x["ts"])[-1]["ts"]
 
     # ------------------------------------------------------------------
     def validate_and_ingest_metrics(
@@ -333,7 +450,11 @@ class DataStore:
 
         if append and accepted:
             self.dma_metrics.sort(key=lambda x: (x["dma_id"], x["ts"]))
+            self.data_version += 1
             for dma_id in {r["dma_id"] for r in accepted}:
+                rows_d = [r for r in self.dma_metrics if r["dma_id"] == dma_id]
+                rows_d.sort(key=lambda x: x["ts"])
+                self.metrics_by_dma[dma_id] = rows_d
                 cur = self.pressure_feed_status.get(dma_id)
                 if cur is not None:
                     last_real = self._last_real_metric(dma_id)
@@ -410,6 +531,7 @@ class DataStore:
             burst = self._read_csv(sc_dir / "scenario_b_report_flood" / "citizen_reports_burst.csv")
             for row in burst:
                 self.citizen_reports.append(self._clean_report(row))
+            self.reports_version += 1
             overlay = self._read_csv(sc_dir / "scenario_b_report_flood" / "dma_metrics_overlay.csv")
             acc, rej = self.validate_and_ingest_metrics(overlay, source="scenario_b", append=True)
             summary["actions"].append(
@@ -457,6 +579,7 @@ class DataStore:
 
         if sc not in self.active_scenarios:
             self.active_scenarios.append(sc)
+        self.data_version += 1
         return summary
 
     # ------------------------------------------------------------------
@@ -513,10 +636,22 @@ class DataStore:
                 feed["overlay_ts"] = ov.get("ts") or overlay_ts
 
     def _last_real_metric(self, dma_id: str) -> Optional[Dict[str, Any]]:
-        rows = [r for r in self.dma_metrics if r["dma_id"] == dma_id and not r.get("is_synthetic")]
+        src = self.metrics_by_dma.get(dma_id)
+        if src is None:
+            src = sorted((r for r in self.dma_metrics if r["dma_id"] == dma_id), key=lambda x: x["ts"])
+        rows = [r for r in src if not r.get("is_synthetic")]
         if not rows:
-            rows = [r for r in self.dma_metrics if r["dma_id"] == dma_id]
-        return sorted(rows, key=lambda x: x["ts"])[-1] if rows else None
+            rows = list(src)
+        return rows[-1] if rows else None
+
+    def _last_metric_ts(self, dma_id: str) -> Optional[str]:
+        src = self.metrics_by_dma.get(dma_id)
+        if src is not None:
+            return src[-1]["ts"] if src else None
+        rows = [r for r in self.dma_metrics if r["dma_id"] == dma_id]
+        if not rows:
+            return None
+        return sorted(rows, key=lambda x: x["ts"])[-1]["ts"]
 
     @staticmethod
     def _compute_next_eta(last_obs_ts: Optional[str]) -> Tuple[Optional[str], Optional[int]]:

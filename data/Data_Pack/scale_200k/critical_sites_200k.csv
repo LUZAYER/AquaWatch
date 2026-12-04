@@ -1,0 +1,501 @@
+site_id,name,site_type,dma_id,lat,lon
+SITE-1000,Banani Block A Clinic #1,clinic,DMA-BAN-100,23.79648,90.41120
+SITE-1001,Gulshan Block A Hospital #1,hospital,DMA-GUL-101,23.79199,90.42319
+SITE-1002,Bashundhara Block A School #1,school,DMA-BSH-102,23.82330,90.44144
+SITE-1003,Baridhara Block A Clinic #1,clinic,DMA-BAR-103,23.81371,90.42774
+SITE-1004,Badda Block A Hospital #1,hospital,DMA-BDR-104,23.77523,90.41884
+SITE-1005,Rampura Block A School #1,school,DMA-RMP-105,23.76307,90.43272
+SITE-1006,Khilgaon Block A Clinic #1,clinic,DMA-KHL-106,23.74582,90.43164
+SITE-1007,Moghbazar Block A Hospital #1,hospital,DMA-MGB-107,23.73826,90.40696
+SITE-1008,Farmgate Block A School #1,school,DMA-FRM-108,23.76332,90.38193
+SITE-1009,Kawran Bazar Block A Clinic #1,clinic,DMA-KWR-109,23.75070,90.40138
+SITE-1010,Shahbagh Block A Hospital #1,hospital,DMA-SHB-110,23.72959,90.40043
+SITE-1011,Dhanmondi Block A School #1,school,DMA-DHN-111,23.73300,90.38831
+SITE-1012,Kalabagan Block A Clinic #1,clinic,DMA-KLB-112,23.75194,90.38076
+SITE-1013,Mohammadpur Block A Hospital #1,hospital,DMA-MDP-113,23.75396,90.36971
+SITE-1014,Shyamoli Block A School #1,school,DMA-SYL-114,23.78006,90.37697
+SITE-1015,Kallyanpur Block A Clinic #1,clinic,DMA-KLP-115,23.79065,90.37288
+SITE-1016,Mirpur Zoo Block A Hospital #1,hospital,DMA-MRZ-116,23.80330,90.34802
+SITE-1017,Shewrapara Block A School #1,school,DMA-SHW-117,23.79609,90.36911
+SITE-1018,Kafrul Block A Clinic #1,clinic,DMA-KFR-118,23.79661,90.38481
+SITE-1019,Uttara Block A Hospital #1,hospital,DMA-UTT-119,23.87096,90.38583
+SITE-1020,Dakshinkhan Block A School #1,school,DMA-DKN-120,23.85471,90.41647
+SITE-1021,Jatrabari Block A Clinic #1,clinic,DMA-JTR-121,23.70254,90.45138
+SITE-1022,Sayedabad Block A Hospital #1,hospital,DMA-SYD-122,23.70630,90.41935
+SITE-1023,Lalbagh Block A School #1,school,DMA-LBG-123,23.71492,90.39673
+SITE-1024,Chawkbazar Block A Clinic #1,clinic,DMA-CHW-124,23.70943,90.39231
+SITE-1025,Motijheel Block A Hospital #1,hospital,DMA-MOT-125,23.74515,90.41090
+SITE-1026,Bangshal Block A School #1,school,DMA-BRD-126,23.72436,90.39972
+SITE-1027,Keraniganj North Block A Clinic #1,clinic,DMA-KRN-127,23.70979,90.39524
+SITE-1028,Demra Block A Hospital #1,hospital,DMA-DMR-128,23.72433,90.47678
+SITE-1029,Khilkhet Block A School #1,school,DMA-KHK-129,23.82809,90.42811
+SITE-1030,Banasree Block A Clinic #1,clinic,DMA-BNS-130,23.75671,90.42816
+SITE-1031,Banani Block B Hospital #1,hospital,DMA-BAN-131,23.79199,90.41699
+SITE-1032,Gulshan Block B School #1,school,DMA-GUL-132,23.79355,90.40554
+SITE-1033,Bashundhara Block B Clinic #1,clinic,DMA-BSH-133,23.82709,90.44211
+SITE-1034,Baridhara Block B Hospital #1,hospital,DMA-BAR-134,23.81102,90.42122
+SITE-1035,Badda Block B School #1,school,DMA-BDR-135,23.77001,90.42170
+SITE-1036,Rampura Block B Clinic #1,clinic,DMA-RMP-136,23.75806,90.42620
+SITE-1037,Khilgaon Block B Hospital #1,hospital,DMA-KHL-137,23.75867,90.42062
+SITE-1038,Moghbazar Block B School #1,school,DMA-MGB-138,23.76120,90.39387
+SITE-1039,Farmgate Block B Clinic #1,clinic,DMA-FRM-139,23.74914,90.39198
+SITE-1040,Kawran Bazar Block B Hospital #1,hospital,DMA-KWR-140,23.74233,90.40555
+SITE-1041,Shahbagh Block B School #1,school,DMA-SHB-141,23.74656,90.40261
+SITE-1042,Dhanmondi Block B Clinic #1,clinic,DMA-DHN-142,23.74628,90.37243
+SITE-1043,Kalabagan Block B Hospital #1,hospital,DMA-KLB-143,23.75647,90.38922
+SITE-1044,Mohammadpur Block B School #1,school,DMA-MDP-144,23.77184,90.35101
+SITE-1045,Shyamoli Block B Clinic #1,clinic,DMA-SYL-145,23.77872,90.36869
+SITE-1046,Kallyanpur Block B Hospital #1,hospital,DMA-KLP-146,23.77469,90.36630
+SITE-1047,Mirpur Zoo Block B School #1,school,DMA-MRZ-147,23.79317,90.36551
+SITE-1048,Shewrapara Block B Clinic #1,clinic,DMA-SHW-148,23.77921,90.37774
+SITE-1049,Kafrul Block B Hospital #1,hospital,DMA-KFR-149,23.78789,90.37012
+SITE-1050,Uttara Block B School #1,school,DMA-UTT-150,23.87873,90.37980
+SITE-1051,Dakshinkhan Block B Clinic #1,clinic,DMA-DKN-151,23.85588,90.42525
+SITE-1052,Jatrabari Block B Hospital #1,hospital,DMA-JTR-152,23.70741,90.45095
+SITE-1053,Sayedabad Block B School #1,school,DMA-SYD-153,23.72296,90.42853
+SITE-1054,Lalbagh Block B Clinic #1,clinic,DMA-LBG-154,23.72673,90.37734
+SITE-1055,Chawkbazar Block B Hospital #1,hospital,DMA-CHW-155,23.72838,90.40485
+SITE-1056,Motijheel Block B School #1,school,DMA-MOT-156,23.73054,90.41754
+SITE-1057,Bangshal Block B Clinic #1,clinic,DMA-BRD-157,23.71272,90.40042
+SITE-1058,Keraniganj North Block B Hospital #1,hospital,DMA-KRN-158,23.71486,90.38103
+SITE-1059,Demra Block B School #1,school,DMA-DMR-159,23.73829,90.49049
+SITE-1060,Khilkhet Block B Clinic #1,clinic,DMA-KHK-160,23.82773,90.42807
+SITE-1061,Banasree Block B Hospital #1,hospital,DMA-BNS-161,23.77233,90.44320
+SITE-1062,Banani Block C School #1,school,DMA-BAN-162,23.79929,90.40677
+SITE-1063,Gulshan Block C Clinic #1,clinic,DMA-GUL-163,23.79024,90.42054
+SITE-1064,Bashundhara Block C Hospital #1,hospital,DMA-BSH-164,23.80947,90.42200
+SITE-1065,Baridhara Block C School #1,school,DMA-BAR-165,23.80095,90.41696
+SITE-1066,Badda Block C Clinic #1,clinic,DMA-BDR-166,23.78436,90.43234
+SITE-1067,Rampura Block C Hospital #1,hospital,DMA-RMP-167,23.75038,90.41932
+SITE-1068,Khilgaon Block C School #1,school,DMA-KHL-168,23.74448,90.43244
+SITE-1069,Moghbazar Block C Clinic #1,clinic,DMA-MGB-169,23.75028,90.39506
+SITE-1070,Farmgate Block C Hospital #1,hospital,DMA-FRM-170,23.76944,90.40124
+SITE-1071,Kawran Bazar Block C School #1,school,DMA-KWR-171,23.74808,90.38320
+SITE-1072,Shahbagh Block C Clinic #1,clinic,DMA-SHB-172,23.73949,90.39999
+SITE-1073,Dhanmondi Block C Hospital #1,hospital,DMA-DHN-173,23.75027,90.38109
+SITE-1074,Kalabagan Block C School #1,school,DMA-KLB-174,23.75071,90.38654
+SITE-1075,Mohammadpur Block C Clinic #1,clinic,DMA-MDP-175,23.77320,90.35504
+SITE-1076,Shyamoli Block C Hospital #1,hospital,DMA-SYL-176,23.76550,90.36535
+SITE-1077,Kallyanpur Block C School #1,school,DMA-KLP-177,23.78919,90.36053
+SITE-1078,Mirpur Zoo Block C Clinic #1,clinic,DMA-MRZ-178,23.79399,90.36507
+SITE-1079,Shewrapara Block C Hospital #1,hospital,DMA-SHW-179,23.78973,90.37410
+SITE-1080,Kafrul Block C School #1,school,DMA-KFR-180,23.79004,90.38789
+SITE-1081,Uttara Block C Clinic #1,clinic,DMA-UTT-181,23.87661,90.39264
+SITE-1082,Dakshinkhan Block C Hospital #1,hospital,DMA-DKN-182,23.85670,90.42695
+SITE-1083,Jatrabari Block C School #1,school,DMA-JTR-183,23.71813,90.45211
+SITE-1084,Sayedabad Block C Clinic #1,clinic,DMA-SYD-184,23.71793,90.43592
+SITE-1085,Lalbagh Block C Hospital #1,hospital,DMA-LBG-185,23.71140,90.37655
+SITE-1086,Chawkbazar Block C School #1,school,DMA-CHW-186,23.70264,90.40554
+SITE-1087,Motijheel Block C Clinic #1,clinic,DMA-MOT-187,23.73874,90.42900
+SITE-1088,Bangshal Block C Hospital #1,hospital,DMA-BRD-188,23.72446,90.40062
+SITE-1089,Keraniganj North Block C School #1,school,DMA-KRN-189,23.70392,90.38859
+SITE-1090,Demra Block C Clinic #1,clinic,DMA-DMR-190,23.72227,90.47331
+SITE-1091,Khilkhet Block C Hospital #1,hospital,DMA-KHK-191,23.81766,90.42698
+SITE-1092,Banani Block A School #2,school,DMA-BAN-100,23.80023,90.41352
+SITE-1093,Gulshan Block A Clinic #2,clinic,DMA-GUL-101,23.79267,90.42526
+SITE-1094,Bashundhara Block A Hospital #2,hospital,DMA-BSH-102,23.82382,90.44372
+SITE-1095,Baridhara Block A School #2,school,DMA-BAR-103,23.81374,90.42702
+SITE-1096,Badda Block A Clinic #2,clinic,DMA-BDR-104,23.77318,90.41870
+SITE-1097,Rampura Block A Hospital #2,hospital,DMA-RMP-105,23.76283,90.43160
+SITE-1098,Khilgaon Block A School #2,school,DMA-KHL-106,23.74312,90.43081
+SITE-1099,Moghbazar Block A Clinic #2,clinic,DMA-MGB-107,23.73591,90.40827
+SITE-1100,Farmgate Block A Hospital #2,hospital,DMA-FRM-108,23.76363,90.38314
+SITE-1101,Kawran Bazar Block A School #2,school,DMA-KWR-109,23.74956,90.40077
+SITE-1102,Shahbagh Block A Clinic #2,clinic,DMA-SHB-110,23.72761,90.40003
+SITE-1103,Dhanmondi Block A Hospital #2,hospital,DMA-DHN-111,23.73639,90.38532
+SITE-1104,Kalabagan Block A School #2,school,DMA-KLB-112,23.75043,90.38205
+SITE-1105,Mohammadpur Block A Clinic #2,clinic,DMA-MDP-113,23.75166,90.37108
+SITE-1106,Shyamoli Block A Hospital #2,hospital,DMA-SYL-114,23.78001,90.37610
+SITE-1107,Kallyanpur Block A School #2,school,DMA-KLP-115,23.78915,90.36857
+SITE-1108,Mirpur Zoo Block A Clinic #2,clinic,DMA-MRZ-116,23.80380,90.34724
+SITE-1109,Shewrapara Block A Hospital #2,hospital,DMA-SHW-117,23.79839,90.36820
+SITE-1110,Kafrul Block A School #2,school,DMA-KFR-118,23.79585,90.38439
+SITE-1111,Uttara Block A Clinic #2,clinic,DMA-UTT-119,23.87354,90.38800
+SITE-1112,Dakshinkhan Block A Hospital #2,hospital,DMA-DKN-120,23.84984,90.41211
+SITE-1113,Jatrabari Block A School #2,school,DMA-JTR-121,23.69749,90.45647
+SITE-1114,Sayedabad Block A Clinic #2,clinic,DMA-SYD-122,23.70891,90.41452
+SITE-1115,Lalbagh Block A Hospital #2,hospital,DMA-LBG-123,23.71223,90.39383
+SITE-1116,Chawkbazar Block A School #2,school,DMA-CHW-124,23.70605,90.39276
+SITE-1117,Motijheel Block A Clinic #2,clinic,DMA-MOT-125,23.74150,90.41549
+SITE-1118,Bangshal Block A Hospital #2,hospital,DMA-BRD-126,23.72378,90.40302
+SITE-1119,Keraniganj North Block A School #2,school,DMA-KRN-127,23.71471,90.39516
+SITE-1120,Demra Block A Clinic #2,clinic,DMA-DMR-128,23.72433,90.47388
+SITE-1121,Khilkhet Block A Hospital #2,hospital,DMA-KHK-129,23.82754,90.42804
+SITE-1122,Banasree Block A School #2,school,DMA-BNS-130,23.75809,90.42687
+SITE-1123,Banani Block B Clinic #2,clinic,DMA-BAN-131,23.79048,90.41536
+SITE-1124,Gulshan Block B Hospital #2,hospital,DMA-GUL-132,23.79461,90.40434
+SITE-1125,Bashundhara Block B School #2,school,DMA-BSH-133,23.82972,90.44093
+SITE-1126,Baridhara Block B Clinic #2,clinic,DMA-BAR-134,23.80945,90.42102
+SITE-1127,Badda Block B Hospital #2,hospital,DMA-BDR-135,23.76863,90.42031
+SITE-1128,Rampura Block B School #2,school,DMA-RMP-136,23.75485,90.42497
+SITE-1129,Khilgaon Block B Clinic #2,clinic,DMA-KHL-137,23.75702,90.41978
+SITE-1130,Moghbazar Block B Hospital #2,hospital,DMA-MGB-138,23.75773,90.39449
+SITE-1131,Farmgate Block B School #2,school,DMA-FRM-139,23.74854,90.39157
+SITE-1132,Kawran Bazar Block B Clinic #2,clinic,DMA-KWR-140,23.74021,90.40548
+SITE-1133,Shahbagh Block B Hospital #2,hospital,DMA-SHB-141,23.75112,90.39835
+SITE-1134,Dhanmondi Block B School #2,school,DMA-DHN-142,23.74757,90.37332
+SITE-1135,Kalabagan Block B Clinic #2,clinic,DMA-KLB-143,23.75662,90.38831
+SITE-1136,Mohammadpur Block B Hospital #2,hospital,DMA-MDP-144,23.77050,90.35390
+SITE-1137,Shyamoli Block B School #2,school,DMA-SYL-145,23.78062,90.37221
+SITE-1138,Kallyanpur Block B Clinic #2,clinic,DMA-KLP-146,23.77498,90.36328
+SITE-1139,Mirpur Zoo Block B Hospital #2,hospital,DMA-MRZ-147,23.78960,90.37030
+SITE-1140,Shewrapara Block B School #2,school,DMA-SHW-148,23.78168,90.38058
+SITE-1141,Kafrul Block B Clinic #2,clinic,DMA-KFR-149,23.78736,90.37231
+SITE-1142,Uttara Block B Hospital #2,hospital,DMA-UTT-150,23.87717,90.37690
+SITE-1143,Dakshinkhan Block B School #2,school,DMA-DKN-151,23.85590,90.42529
+SITE-1144,Jatrabari Block B Clinic #2,clinic,DMA-JTR-152,23.71206,90.45104
+SITE-1145,Sayedabad Block B Hospital #2,hospital,DMA-SYD-153,23.72299,90.43218
+SITE-1146,Lalbagh Block B School #2,school,DMA-LBG-154,23.73051,90.37457
+SITE-1147,Chawkbazar Block B Clinic #2,clinic,DMA-CHW-155,23.72510,90.40504
+SITE-1148,Motijheel Block B Hospital #2,hospital,DMA-MOT-156,23.73246,90.41837
+SITE-1149,Bangshal Block B School #2,school,DMA-BRD-157,23.71324,90.40041
+SITE-1150,Keraniganj North Block B Clinic #2,clinic,DMA-KRN-158,23.71037,90.37745
+SITE-1151,Demra Block B Hospital #2,hospital,DMA-DMR-159,23.73354,90.49331
+SITE-1152,Khilkhet Block B School #2,school,DMA-KHK-160,23.82799,90.43042
+SITE-1153,Banasree Block B Clinic #2,clinic,DMA-BNS-161,23.76849,90.44588
+SITE-1154,Banani Block C Hospital #2,hospital,DMA-BAN-162,23.79789,90.40982
+SITE-1155,Gulshan Block C School #2,school,DMA-GUL-163,23.79366,90.41952
+SITE-1156,Bashundhara Block C Clinic #2,clinic,DMA-BSH-164,23.80876,90.42291
+SITE-1157,Baridhara Block C Hospital #2,hospital,DMA-BAR-165,23.79577,90.42165
+SITE-1158,Badda Block C School #2,school,DMA-BDR-166,23.78463,90.42995
+SITE-1159,Rampura Block C Clinic #2,clinic,DMA-RMP-167,23.74901,90.42188
+SITE-1160,Khilgaon Block C Hospital #2,hospital,DMA-KHL-168,23.74278,90.43143
+SITE-1161,Moghbazar Block C School #2,school,DMA-MGB-169,23.75437,90.39242
+SITE-1162,Farmgate Block C Clinic #2,clinic,DMA-FRM-170,23.76958,90.39963
+SITE-1163,Kawran Bazar Block C Hospital #2,hospital,DMA-KWR-171,23.74793,90.38350
+SITE-1164,Shahbagh Block C School #2,school,DMA-SHB-172,23.74101,90.39894
+SITE-1165,Dhanmondi Block C Clinic #2,clinic,DMA-DHN-173,23.74773,90.38015
+SITE-1166,Kalabagan Block C Hospital #2,hospital,DMA-KLB-174,23.75046,90.38321
+SITE-1167,Mohammadpur Block C School #2,school,DMA-MDP-175,23.77108,90.35251
+SITE-1168,Shyamoli Block C Clinic #2,clinic,DMA-SYL-176,23.76732,90.36410
+SITE-1169,Kallyanpur Block C Hospital #2,hospital,DMA-KLP-177,23.79017,90.35875
+SITE-1170,Mirpur Zoo Block C School #2,school,DMA-MRZ-178,23.79305,90.36552
+SITE-1171,Shewrapara Block C Clinic #2,clinic,DMA-SHW-179,23.78645,90.37573
+SITE-1172,Kafrul Block C Hospital #2,hospital,DMA-KFR-180,23.78899,90.38358
+SITE-1173,Uttara Block C School #2,school,DMA-UTT-181,23.87897,90.39070
+SITE-1174,Dakshinkhan Block C Clinic #2,clinic,DMA-DKN-182,23.85534,90.43054
+SITE-1175,Jatrabari Block C Hospital #2,hospital,DMA-JTR-183,23.71460,90.45096
+SITE-1176,Sayedabad Block C School #2,school,DMA-SYD-184,23.71880,90.43469
+SITE-1177,Lalbagh Block C Clinic #2,clinic,DMA-LBG-185,23.71373,90.37429
+SITE-1178,Chawkbazar Block C Hospital #2,hospital,DMA-CHW-186,23.70451,90.40279
+SITE-1179,Motijheel Block C School #2,school,DMA-MOT-187,23.73846,90.42751
+SITE-1180,Bangshal Block C Clinic #2,clinic,DMA-BRD-188,23.72173,90.39960
+SITE-1181,Keraniganj North Block C Hospital #2,hospital,DMA-KRN-189,23.70148,90.38872
+SITE-1182,Demra Block C School #2,school,DMA-DMR-190,23.72580,90.47194
+SITE-1183,Khilkhet Block C Clinic #2,clinic,DMA-KHK-191,23.81781,90.42591
+SITE-1184,Banani Block A Hospital #3,hospital,DMA-BAN-100,23.79809,90.41259
+SITE-1185,Gulshan Block A School #3,school,DMA-GUL-101,23.78916,90.42719
+SITE-1186,Bashundhara Block A Clinic #3,clinic,DMA-BSH-102,23.82122,90.44388
+SITE-1187,Baridhara Block A Hospital #3,hospital,DMA-BAR-103,23.81445,90.42993
+SITE-1188,Badda Block A School #3,school,DMA-BDR-104,23.77105,90.41648
+SITE-1189,Rampura Block A Clinic #3,clinic,DMA-RMP-105,23.75913,90.42875
+SITE-1190,Khilgaon Block A Hospital #3,hospital,DMA-KHL-106,23.74205,90.42874
+SITE-1191,Moghbazar Block A School #3,school,DMA-MGB-107,23.73822,90.41105
+SITE-1192,Farmgate Block A Clinic #3,clinic,DMA-FRM-108,23.76599,90.38004
+SITE-1193,Kawran Bazar Block A Hospital #3,hospital,DMA-KWR-109,23.75156,90.40313
+SITE-1194,Shahbagh Block A School #3,school,DMA-SHB-110,23.72974,90.40181
+SITE-1195,Dhanmondi Block A Clinic #3,clinic,DMA-DHN-111,23.73193,90.38928
+SITE-1196,Kalabagan Block A Hospital #3,hospital,DMA-KLB-112,23.74925,90.38136
+SITE-1197,Mohammadpur Block A School #3,school,DMA-MDP-113,23.75505,90.37199
+SITE-1198,Shyamoli Block A Clinic #3,clinic,DMA-SYL-114,23.78239,90.37705
+SITE-1199,Kallyanpur Block A Hospital #3,hospital,DMA-KLP-115,23.78838,90.37199
+SITE-1200,Mirpur Zoo Block A School #3,school,DMA-MRZ-116,23.80346,90.34963
+SITE-1201,Shewrapara Block A Clinic #3,clinic,DMA-SHW-117,23.79893,90.36959
+SITE-1202,Kafrul Block A Hospital #3,hospital,DMA-KFR-118,23.79736,90.38641
+SITE-1203,Uttara Block A School #3,school,DMA-UTT-119,23.87194,90.38722
+SITE-1204,Dakshinkhan Block A Clinic #3,clinic,DMA-DKN-120,23.85139,90.41336
+SITE-1205,Jatrabari Block A Hospital #3,hospital,DMA-JTR-121,23.70188,90.45132
+SITE-1206,Sayedabad Block A School #3,school,DMA-SYD-122,23.70626,90.41718
+SITE-1207,Lalbagh Block A Clinic #3,clinic,DMA-LBG-123,23.71646,90.39459
+SITE-1208,Chawkbazar Block A Hospital #3,hospital,DMA-CHW-124,23.70698,90.39168
+SITE-1209,Motijheel Block A School #3,school,DMA-MOT-125,23.74236,90.41189
+SITE-1210,Bangshal Block A Clinic #3,clinic,DMA-BRD-126,23.72143,90.40032
+SITE-1211,Keraniganj North Block A Hospital #3,hospital,DMA-KRN-127,23.71042,90.39135
+SITE-1212,Demra Block A School #3,school,DMA-DMR-128,23.72803,90.47392
+SITE-1213,Khilkhet Block A Clinic #3,clinic,DMA-KHK-129,23.82746,90.43124
+SITE-1214,Banasree Block A Hospital #3,hospital,DMA-BNS-130,23.76059,90.42819
+SITE-1215,Banani Block B School #3,school,DMA-BAN-131,23.79333,90.41776
+SITE-1216,Gulshan Block B Clinic #3,clinic,DMA-GUL-132,23.79374,90.40323
+SITE-1217,Bashundhara Block B Hospital #3,hospital,DMA-BSH-133,23.82944,90.44306
+SITE-1218,Baridhara Block B School #3,school,DMA-BAR-134,23.81169,90.41876
+SITE-1219,Badda Block B Clinic #3,clinic,DMA-BDR-135,23.77145,90.42218
+SITE-1220,Rampura Block B Hospital #3,hospital,DMA-RMP-136,23.75579,90.42338
+SITE-1221,Khilgaon Block B School #3,school,DMA-KHL-137,23.75827,90.42101
+SITE-1222,Moghbazar Block B Clinic #3,clinic,DMA-MGB-138,23.76032,90.39096
+SITE-1223,Farmgate Block B Hospital #3,hospital,DMA-FRM-139,23.75181,90.39033
+SITE-1224,Kawran Bazar Block B School #3,school,DMA-KWR-140,23.74148,90.40380
+SITE-1225,Shahbagh Block B Clinic #3,clinic,DMA-SHB-141,23.74986,90.40019
+SITE-1226,Dhanmondi Block B Hospital #3,hospital,DMA-DHN-142,23.74607,90.37412
+SITE-1227,Kalabagan Block B School #3,school,DMA-KLB-143,23.75663,90.38601
+SITE-1228,Mohammadpur Block B Clinic #3,clinic,DMA-MDP-144,23.77418,90.35159
+SITE-1229,Shyamoli Block B Hospital #3,hospital,DMA-SYL-145,23.78227,90.37065
+SITE-1230,Kallyanpur Block B School #3,school,DMA-KLP-146,23.77336,90.36618
+SITE-1231,Mirpur Zoo Block B Clinic #3,clinic,DMA-MRZ-147,23.78933,90.36884
+SITE-1232,Shewrapara Block B Hospital #3,hospital,DMA-SHW-148,23.77834,90.37952
+SITE-1233,Kafrul Block B School #3,school,DMA-KFR-149,23.78554,90.37194
+SITE-1234,Uttara Block B Clinic #3,clinic,DMA-UTT-150,23.87592,90.37936
+SITE-1235,Dakshinkhan Block B Hospital #3,hospital,DMA-DKN-151,23.85479,90.42968
+SITE-1236,Jatrabari Block B School #3,school,DMA-JTR-152,23.71002,90.44912
+SITE-1237,Sayedabad Block B Clinic #3,clinic,DMA-SYD-153,23.72158,90.43174
+SITE-1238,Lalbagh Block B Hospital #3,hospital,DMA-LBG-154,23.72879,90.37686
+SITE-1239,Chawkbazar Block B School #3,school,DMA-CHW-155,23.72878,90.40569
+SITE-1240,Motijheel Block B Clinic #3,clinic,DMA-MOT-156,23.73412,90.41698
+SITE-1241,Bangshal Block B Hospital #3,hospital,DMA-BRD-157,23.71412,90.40070
+SITE-1242,Keraniganj North Block B School #3,school,DMA-KRN-158,23.71347,90.37887
+SITE-1243,Demra Block B Clinic #3,clinic,DMA-DMR-159,23.73820,90.49398
+SITE-1244,Khilkhet Block B Hospital #3,hospital,DMA-KHK-160,23.83089,90.43157
+SITE-1245,Banasree Block B School #3,school,DMA-BNS-161,23.76783,90.44655
+SITE-1246,Banani Block C Clinic #3,clinic,DMA-BAN-162,23.79978,90.40653
+SITE-1247,Gulshan Block C Hospital #3,hospital,DMA-GUL-163,23.79404,90.42065
+SITE-1248,Bashundhara Block C School #3,school,DMA-BSH-164,23.81049,90.42386
+SITE-1249,Baridhara Block C Clinic #3,clinic,DMA-BAR-165,23.79878,90.42102
+SITE-1250,Badda Block C Hospital #3,hospital,DMA-BDR-166,23.78339,90.42897
+SITE-1251,Rampura Block C School #3,school,DMA-RMP-167,23.75086,90.41856
+SITE-1252,Khilgaon Block C Clinic #3,clinic,DMA-KHL-168,23.74563,90.43133
+SITE-1253,Moghbazar Block C Hospital #3,hospital,DMA-MGB-169,23.75463,90.39278
+SITE-1254,Farmgate Block C School #3,school,DMA-FRM-170,23.76532,90.40408
+SITE-1255,Kawran Bazar Block C Clinic #3,clinic,DMA-KWR-171,23.75132,90.38709
+SITE-1256,Shahbagh Block C Hospital #3,hospital,DMA-SHB-172,23.74139,90.39845
+SITE-1257,Dhanmondi Block C School #3,school,DMA-DHN-173,23.75082,90.38195
+SITE-1258,Kalabagan Block C Clinic #3,clinic,DMA-KLB-174,23.75138,90.38580
+SITE-1259,Mohammadpur Block C Hospital #3,hospital,DMA-MDP-175,23.77576,90.35591
+SITE-1260,Shyamoli Block C School #3,school,DMA-SYL-176,23.76444,90.36473
+SITE-1261,Kallyanpur Block C Clinic #3,clinic,DMA-KLP-177,23.78574,90.35741
+SITE-1262,Mirpur Zoo Block C Hospital #3,hospital,DMA-MRZ-178,23.78919,90.36629
+SITE-1263,Shewrapara Block C School #3,school,DMA-SHW-179,23.78776,90.37160
+SITE-1264,Kafrul Block C Clinic #3,clinic,DMA-KFR-180,23.78846,90.38562
+SITE-1265,Uttara Block C Hospital #3,hospital,DMA-UTT-181,23.87954,90.39262
+SITE-1266,Dakshinkhan Block C School #3,school,DMA-DKN-182,23.85870,90.42684
+SITE-1267,Jatrabari Block C Clinic #3,clinic,DMA-JTR-183,23.71742,90.45266
+SITE-1268,Sayedabad Block C Hospital #3,hospital,DMA-SYD-184,23.71865,90.43679
+SITE-1269,Lalbagh Block C School #3,school,DMA-LBG-185,23.71258,90.37742
+SITE-1270,Chawkbazar Block C Clinic #3,clinic,DMA-CHW-186,23.70210,90.40297
+SITE-1271,Motijheel Block C Hospital #3,hospital,DMA-MOT-187,23.73812,90.42859
+SITE-1272,Bangshal Block C School #3,school,DMA-BRD-188,23.72135,90.39719
+SITE-1273,Keraniganj North Block C Clinic #3,clinic,DMA-KRN-189,23.70432,90.39160
+SITE-1274,Demra Block C Hospital #3,hospital,DMA-DMR-190,23.72174,90.47236
+SITE-1275,Khilkhet Block C School #3,school,DMA-KHK-191,23.82226,90.42672
+SITE-1276,Banani Block A Clinic #4,clinic,DMA-BAN-100,23.80081,90.41551
+SITE-1277,Gulshan Block A Hospital #4,hospital,DMA-GUL-101,23.79231,90.42449
+SITE-1278,Bashundhara Block A School #4,school,DMA-BSH-102,23.82415,90.44077
+SITE-1279,Baridhara Block A Clinic #4,clinic,DMA-BAR-103,23.81415,90.42853
+SITE-1280,Badda Block A Hospital #4,hospital,DMA-BDR-104,23.77515,90.41650
+SITE-1281,Rampura Block A School #4,school,DMA-RMP-105,23.75892,90.42845
+SITE-1282,Khilgaon Block A Clinic #4,clinic,DMA-KHL-106,23.74179,90.42988
+SITE-1283,Moghbazar Block A Hospital #4,hospital,DMA-MGB-107,23.73804,90.40825
+SITE-1284,Farmgate Block A School #4,school,DMA-FRM-108,23.76568,90.38292
+SITE-1285,Kawran Bazar Block A Clinic #4,clinic,DMA-KWR-109,23.74871,90.40177
+SITE-1286,Shahbagh Block A Hospital #4,hospital,DMA-SHB-110,23.72997,90.40114
+SITE-1287,Dhanmondi Block A School #4,school,DMA-DHN-111,23.73471,90.38667
+SITE-1288,Kalabagan Block A Clinic #4,clinic,DMA-KLB-112,23.74985,90.38214
+SITE-1289,Mohammadpur Block A Hospital #4,hospital,DMA-MDP-113,23.75173,90.36963
+SITE-1290,Shyamoli Block A School #4,school,DMA-SYL-114,23.77932,90.37639
+SITE-1291,Kallyanpur Block A Clinic #4,clinic,DMA-KLP-115,23.78771,90.37101
+SITE-1292,Mirpur Zoo Block A Hospital #4,hospital,DMA-MRZ-116,23.80440,90.35039
+SITE-1293,Shewrapara Block A School #4,school,DMA-SHW-117,23.79631,90.36732
+SITE-1294,Kafrul Block A Clinic #4,clinic,DMA-KFR-118,23.79838,90.38868
+SITE-1295,Uttara Block A Hospital #4,hospital,DMA-UTT-119,23.87300,90.38787
+SITE-1296,Dakshinkhan Block A School #4,school,DMA-DKN-120,23.85405,90.41319
+SITE-1297,Jatrabari Block A Clinic #4,clinic,DMA-JTR-121,23.70169,90.45184
+SITE-1298,Sayedabad Block A Hospital #4,hospital,DMA-SYD-122,23.70707,90.41498
+SITE-1299,Lalbagh Block A School #4,school,DMA-LBG-123,23.71323,90.39710
+SITE-1300,Chawkbazar Block A Clinic #4,clinic,DMA-CHW-124,23.70647,90.39333
+SITE-1301,Motijheel Block A Hospital #4,hospital,DMA-MOT-125,23.74197,90.41579
+SITE-1302,Bangshal Block A School #4,school,DMA-BRD-126,23.72209,90.40021
+SITE-1303,Keraniganj North Block A Clinic #4,clinic,DMA-KRN-127,23.70995,90.39534
+SITE-1304,Demra Block A Hospital #4,hospital,DMA-DMR-128,23.72469,90.47810
+SITE-1305,Khilkhet Block A School #4,school,DMA-KHK-129,23.82621,90.42778
+SITE-1306,Banasree Block A Clinic #4,clinic,DMA-BNS-130,23.75601,90.42851
+SITE-1307,Banani Block B Hospital #4,hospital,DMA-BAN-131,23.78990,90.41565
+SITE-1308,Gulshan Block B School #4,school,DMA-GUL-132,23.79605,90.40819
+SITE-1309,Bashundhara Block B Clinic #4,clinic,DMA-BSH-133,23.82966,90.44364
+SITE-1310,Baridhara Block B Hospital #4,hospital,DMA-BAR-134,23.81364,90.41946
+SITE-1311,Badda Block B School #4,school,DMA-BDR-135,23.76902,90.41985
+SITE-1312,Rampura Block B Clinic #4,clinic,DMA-RMP-136,23.75514,90.42362
+SITE-1313,Khilgaon Block B Hospital #4,hospital,DMA-KHL-137,23.75587,90.42139
+SITE-1314,Moghbazar Block B School #4,school,DMA-MGB-138,23.75696,90.39469
+SITE-1315,Farmgate Block B Clinic #4,clinic,DMA-FRM-139,23.75377,90.39261
+SITE-1316,Kawran Bazar Block B Hospital #4,hospital,DMA-KWR-140,23.74148,90.40740
+SITE-1317,Shahbagh Block B School #4,school,DMA-SHB-141,23.74839,90.40156
+SITE-1318,Dhanmondi Block B Clinic #4,clinic,DMA-DHN-142,23.74728,90.37183
+SITE-1319,Kalabagan Block B Hospital #4,hospital,DMA-KLB-143,23.75429,90.38851
+SITE-1320,Mohammadpur Block B School #4,school,DMA-MDP-144,23.77317,90.35149
+SITE-1321,Shyamoli Block B Clinic #4,clinic,DMA-SYL-145,23.77945,90.37235
+SITE-1322,Kallyanpur Block B Hospital #4,hospital,DMA-KLP-146,23.77487,90.36617
+SITE-1323,Mirpur Zoo Block B School #4,school,DMA-MRZ-147,23.79085,90.36781
+SITE-1324,Shewrapara Block B Clinic #4,clinic,DMA-SHW-148,23.78250,90.37980
+SITE-1325,Kafrul Block B Hospital #4,hospital,DMA-KFR-149,23.78722,90.36994
+SITE-1326,Uttara Block B School #4,school,DMA-UTT-150,23.87864,90.38030
+SITE-1327,Dakshinkhan Block B Clinic #4,clinic,DMA-DKN-151,23.85888,90.43023
+SITE-1328,Jatrabari Block B Hospital #4,hospital,DMA-JTR-152,23.71101,90.45108
+SITE-1329,Sayedabad Block B School #4,school,DMA-SYD-153,23.72309,90.43122
+SITE-1330,Lalbagh Block B Clinic #4,clinic,DMA-LBG-154,23.72716,90.37361
+SITE-1331,Chawkbazar Block B Hospital #4,hospital,DMA-CHW-155,23.72863,90.40339
+SITE-1332,Motijheel Block B School #4,school,DMA-MOT-156,23.73434,90.42034
+SITE-1333,Bangshal Block B Clinic #4,clinic,DMA-BRD-157,23.71042,90.40124
+SITE-1334,Keraniganj North Block B Hospital #4,hospital,DMA-KRN-158,23.71127,90.37944
+SITE-1335,Demra Block B School #4,school,DMA-DMR-159,23.73744,90.49071
+SITE-1336,Khilkhet Block B Clinic #4,clinic,DMA-KHK-160,23.82965,90.43041
+SITE-1337,Banasree Block B Hospital #4,hospital,DMA-BNS-161,23.76774,90.44473
+SITE-1338,Banani Block C School #4,school,DMA-BAN-162,23.79517,90.40564
+SITE-1339,Gulshan Block C Clinic #4,clinic,DMA-GUL-163,23.79116,90.41928
+SITE-1340,Bashundhara Block C Hospital #4,hospital,DMA-BSH-164,23.80980,90.42071
+SITE-1341,Baridhara Block C School #4,school,DMA-BAR-165,23.80092,90.41774
+SITE-1342,Badda Block C Clinic #4,clinic,DMA-BDR-166,23.78188,90.43046
+SITE-1343,Rampura Block C Hospital #4,hospital,DMA-RMP-167,23.75108,90.42042
+SITE-1344,Khilgaon Block C School #4,school,DMA-KHL-168,23.74462,90.43097
+SITE-1345,Moghbazar Block C Clinic #4,clinic,DMA-MGB-169,23.75202,90.39418
+SITE-1346,Farmgate Block C Hospital #4,hospital,DMA-FRM-170,23.76777,90.40345
+SITE-1347,Kawran Bazar Block C School #4,school,DMA-KWR-171,23.74849,90.38367
+SITE-1348,Shahbagh Block C Clinic #4,clinic,DMA-SHB-172,23.74369,90.40058
+SITE-1349,Dhanmondi Block C Hospital #4,hospital,DMA-DHN-173,23.74814,90.38365
+SITE-1350,Kalabagan Block C School #4,school,DMA-KLB-174,23.74999,90.38656
+SITE-1351,Mohammadpur Block C Clinic #4,clinic,DMA-MDP-175,23.77360,90.35247
+SITE-1352,Shyamoli Block C Hospital #4,hospital,DMA-SYL-176,23.76951,90.36294
+SITE-1353,Kallyanpur Block C School #4,school,DMA-KLP-177,23.78718,90.35870
+SITE-1354,Mirpur Zoo Block C Clinic #4,clinic,DMA-MRZ-178,23.79108,90.36919
+SITE-1355,Shewrapara Block C Hospital #4,hospital,DMA-SHW-179,23.78669,90.37335
+SITE-1356,Kafrul Block C School #4,school,DMA-KFR-180,23.79036,90.38655
+SITE-1357,Uttara Block C Clinic #4,clinic,DMA-UTT-181,23.87739,90.39190
+SITE-1358,Dakshinkhan Block C Hospital #4,hospital,DMA-DKN-182,23.85800,90.43075
+SITE-1359,Jatrabari Block C School #4,school,DMA-JTR-183,23.71407,90.45136
+SITE-1360,Sayedabad Block C Clinic #4,clinic,DMA-SYD-184,23.71861,90.43220
+SITE-1361,Lalbagh Block C Hospital #4,hospital,DMA-LBG-185,23.71336,90.37778
+SITE-1362,Chawkbazar Block C School #4,school,DMA-CHW-186,23.70205,90.40179
+SITE-1363,Motijheel Block C Clinic #4,clinic,DMA-MOT-187,23.73760,90.43086
+SITE-1364,Bangshal Block C Hospital #4,hospital,DMA-BRD-188,23.72481,90.39816
+SITE-1365,Keraniganj North Block C School #4,school,DMA-KRN-189,23.69948,90.39030
+SITE-1366,Demra Block C Clinic #4,clinic,DMA-DMR-190,23.72151,90.47352
+SITE-1367,Khilkhet Block C Hospital #4,hospital,DMA-KHK-191,23.81938,90.42549
+SITE-1368,Banani Block A School #5,school,DMA-BAN-100,23.79759,90.41420
+SITE-1369,Gulshan Block A Clinic #5,clinic,DMA-GUL-101,23.78875,90.42376
+SITE-1370,Bashundhara Block A Hospital #5,hospital,DMA-BSH-102,23.82559,90.44398
+SITE-1371,Baridhara Block A School #5,school,DMA-BAR-103,23.81137,90.42681
+SITE-1372,Badda Block A Clinic #5,clinic,DMA-BDR-104,23.77332,90.41664
+SITE-1373,Rampura Block A Hospital #5,hospital,DMA-RMP-105,23.76366,90.43149
+SITE-1374,Khilgaon Block A School #5,school,DMA-KHL-106,23.74166,90.43053
+SITE-1375,Moghbazar Block A Clinic #5,clinic,DMA-MGB-107,23.73366,90.41002
+SITE-1376,Farmgate Block A Hospital #5,hospital,DMA-FRM-108,23.76421,90.37841
+SITE-1377,Kawran Bazar Block A School #5,school,DMA-KWR-109,23.74861,90.40423
+SITE-1378,Shahbagh Block A Clinic #5,clinic,DMA-SHB-110,23.72800,90.40215
+SITE-1379,Dhanmondi Block A Hospital #5,hospital,DMA-DHN-111,23.73175,90.38984
+SITE-1380,Kalabagan Block A School #5,school,DMA-KLB-112,23.75153,90.38010
+SITE-1381,Mohammadpur Block A Clinic #5,clinic,DMA-MDP-113,23.75623,90.37237
+SITE-1382,Shyamoli Block A Hospital #5,hospital,DMA-SYL-114,23.78026,90.37556
+SITE-1383,Kallyanpur Block A School #5,school,DMA-KLP-115,23.79102,90.37242
+SITE-1384,Mirpur Zoo Block A Clinic #5,clinic,DMA-MRZ-116,23.80719,90.34615
+SITE-1385,Shewrapara Block A Hospital #5,hospital,DMA-SHW-117,23.79699,90.37023
+SITE-1386,Kafrul Block A School #5,school,DMA-KFR-118,23.79802,90.38441
+SITE-1387,Uttara Block A Clinic #5,clinic,DMA-UTT-119,23.86973,90.38363
+SITE-1388,Dakshinkhan Block A Hospital #5,hospital,DMA-DKN-120,23.85007,90.41434
+SITE-1389,Jatrabari Block A School #5,school,DMA-JTR-121,23.69954,90.45583
+SITE-1390,Sayedabad Block A Clinic #5,clinic,DMA-SYD-122,23.70902,90.41793
+SITE-1391,Lalbagh Block A Hospital #5,hospital,DMA-LBG-123,23.71655,90.39443
+SITE-1392,Chawkbazar Block A School #5,school,DMA-CHW-124,23.70665,90.39478
+SITE-1393,Motijheel Block A Clinic #5,clinic,DMA-MOT-125,23.74091,90.41483
+SITE-1394,Bangshal Block A Hospital #5,hospital,DMA-BRD-126,23.72205,90.40168
+SITE-1395,Keraniganj North Block A School #5,school,DMA-KRN-127,23.71023,90.39490
+SITE-1396,Demra Block A Clinic #5,clinic,DMA-DMR-128,23.72808,90.47384
+SITE-1397,Khilkhet Block A Hospital #5,hospital,DMA-KHK-129,23.82790,90.43146
+SITE-1398,Banasree Block A School #5,school,DMA-BNS-130,23.75762,90.43004
+SITE-1399,Banani Block B Clinic #5,clinic,DMA-BAN-131,23.79083,90.41710
+SITE-1400,Gulshan Block B Hospital #5,hospital,DMA-GUL-132,23.79444,90.40751
+SITE-1401,Bashundhara Block B School #5,school,DMA-BSH-133,23.82529,90.44571
+SITE-1402,Baridhara Block B Clinic #5,clinic,DMA-BAR-134,23.81301,90.41983
+SITE-1403,Badda Block B Hospital #5,hospital,DMA-BDR-135,23.76896,90.41834
+SITE-1404,Rampura Block B School #5,school,DMA-RMP-136,23.75765,90.42640
+SITE-1405,Khilgaon Block B Clinic #5,clinic,DMA-KHL-137,23.75540,90.42021
+SITE-1406,Moghbazar Block B Hospital #5,hospital,DMA-MGB-138,23.75837,90.39229
+SITE-1407,Farmgate Block B School #5,school,DMA-FRM-139,23.74979,90.38994
+SITE-1408,Kawran Bazar Block B Clinic #5,clinic,DMA-KWR-140,23.74122,90.40710
+SITE-1409,Shahbagh Block B Hospital #5,hospital,DMA-SHB-141,23.75134,90.40166
+SITE-1410,Dhanmondi Block B School #5,school,DMA-DHN-142,23.74684,90.37327
+SITE-1411,Kalabagan Block B Clinic #5,clinic,DMA-KLB-143,23.75306,90.38536
+SITE-1412,Mohammadpur Block B Hospital #5,hospital,DMA-MDP-144,23.77374,90.35231
+SITE-1413,Shyamoli Block B School #5,school,DMA-SYL-145,23.78189,90.37148
+SITE-1414,Kallyanpur Block B Clinic #5,clinic,DMA-KLP-146,23.77572,90.36353
+SITE-1415,Mirpur Zoo Block B Hospital #5,hospital,DMA-MRZ-147,23.79025,90.36868
+SITE-1416,Shewrapara Block B School #5,school,DMA-SHW-148,23.77989,90.38223
+SITE-1417,Kafrul Block B Clinic #5,clinic,DMA-KFR-149,23.78605,90.37095
+SITE-1418,Uttara Block B Hospital #5,hospital,DMA-UTT-150,23.87510,90.37622
+SITE-1419,Dakshinkhan Block B School #5,school,DMA-DKN-151,23.85621,90.42609
+SITE-1420,Jatrabari Block B Clinic #5,clinic,DMA-JTR-152,23.70761,90.45042
+SITE-1421,Sayedabad Block B Hospital #5,hospital,DMA-SYD-153,23.72687,90.42884
+SITE-1422,Lalbagh Block B School #5,school,DMA-LBG-154,23.72607,90.37690
+SITE-1423,Chawkbazar Block B Clinic #5,clinic,DMA-CHW-155,23.72977,90.40379
+SITE-1424,Motijheel Block B Hospital #5,hospital,DMA-MOT-156,23.73137,90.41916
+SITE-1425,Bangshal Block B School #5,school,DMA-BRD-157,23.71267,90.40275
+SITE-1426,Keraniganj North Block B Clinic #5,clinic,DMA-KRN-158,23.71370,90.37866
+SITE-1427,Demra Block B Hospital #5,hospital,DMA-DMR-159,23.73774,90.49341
+SITE-1428,Khilkhet Block B School #5,school,DMA-KHK-160,23.82847,90.43101
+SITE-1429,Banasree Block B Clinic #5,clinic,DMA-BNS-161,23.77005,90.44224
+SITE-1430,Banani Block C Hospital #5,hospital,DMA-BAN-162,23.79787,90.41042
+SITE-1431,Gulshan Block C School #5,school,DMA-GUL-163,23.79331,90.41988
+SITE-1432,Bashundhara Block C Clinic #5,clinic,DMA-BSH-164,23.80841,90.42177
+SITE-1433,Baridhara Block C Hospital #5,hospital,DMA-BAR-165,23.79650,90.41873
+SITE-1434,Badda Block C School #5,school,DMA-BDR-166,23.78162,90.43060
+SITE-1435,Rampura Block C Clinic #5,clinic,DMA-RMP-167,23.75263,90.42124
+SITE-1436,Khilgaon Block C Hospital #5,hospital,DMA-KHL-168,23.74647,90.43417
+SITE-1437,Moghbazar Block C School #5,school,DMA-MGB-169,23.75482,90.39229
+SITE-1438,Farmgate Block C Clinic #5,clinic,DMA-FRM-170,23.76867,90.40101
+SITE-1439,Kawran Bazar Block C Hospital #5,hospital,DMA-KWR-171,23.75164,90.38423
+SITE-1440,Shahbagh Block C School #5,school,DMA-SHB-172,23.74001,90.39770
+SITE-1441,Dhanmondi Block C Clinic #5,clinic,DMA-DHN-173,23.75291,90.38204
+SITE-1442,Kalabagan Block C Hospital #5,hospital,DMA-KLB-174,23.75336,90.38587
+SITE-1443,Mohammadpur Block C School #5,school,DMA-MDP-175,23.77535,90.35472
+SITE-1444,Shyamoli Block C Clinic #5,clinic,DMA-SYL-176,23.76959,90.36817
+SITE-1445,Kallyanpur Block C Hospital #5,hospital,DMA-KLP-177,23.78592,90.35841
+SITE-1446,Mirpur Zoo Block C School #5,school,DMA-MRZ-178,23.79390,90.36474
+SITE-1447,Shewrapara Block C Clinic #5,clinic,DMA-SHW-179,23.78969,90.37551
+SITE-1448,Kafrul Block C Hospital #5,hospital,DMA-KFR-180,23.78774,90.38392
+SITE-1449,Uttara Block C School #5,school,DMA-UTT-181,23.88008,90.39345
+SITE-1450,Dakshinkhan Block C Clinic #5,clinic,DMA-DKN-182,23.85647,90.42730
+SITE-1451,Jatrabari Block C Hospital #5,hospital,DMA-JTR-183,23.71513,90.45420
+SITE-1452,Sayedabad Block C School #5,school,DMA-SYD-184,23.71529,90.43235
+SITE-1453,Lalbagh Block C Clinic #5,clinic,DMA-LBG-185,23.71407,90.37844
+SITE-1454,Chawkbazar Block C Hospital #5,hospital,DMA-CHW-186,23.70711,90.40499
+SITE-1455,Motijheel Block C School #5,school,DMA-MOT-187,23.73807,90.42670
+SITE-1456,Bangshal Block C Clinic #5,clinic,DMA-BRD-188,23.72074,90.39932
+SITE-1457,Keraniganj North Block C Hospital #5,hospital,DMA-KRN-189,23.70375,90.39022
+SITE-1458,Demra Block C School #5,school,DMA-DMR-190,23.72447,90.47276
+SITE-1459,Khilkhet Block C Clinic #5,clinic,DMA-KHK-191,23.81795,90.42404
+SITE-1460,Banani Block A Hospital #6,hospital,DMA-BAN-100,23.79684,90.41471
+SITE-1461,Gulshan Block A School #6,school,DMA-GUL-101,23.78827,90.42589
+SITE-1462,Bashundhara Block A Clinic #6,clinic,DMA-BSH-102,23.82393,90.43928
+SITE-1463,Baridhara Block A Hospital #6,hospital,DMA-BAR-103,23.80968,90.42842
+SITE-1464,Badda Block A School #6,school,DMA-BDR-104,23.77483,90.41456
+SITE-1465,Rampura Block A Clinic #6,clinic,DMA-RMP-105,23.75995,90.43202
+SITE-1466,Khilgaon Block A Hospital #6,hospital,DMA-KHL-106,23.74350,90.42828
+SITE-1467,Moghbazar Block A School #6,school,DMA-MGB-107,23.73539,90.40974
+SITE-1468,Farmgate Block A Clinic #6,clinic,DMA-FRM-108,23.76563,90.38113
+SITE-1469,Kawran Bazar Block A Hospital #6,hospital,DMA-KWR-109,23.74862,90.39907
+SITE-1470,Shahbagh Block A School #6,school,DMA-SHB-110,23.72827,90.40246
+SITE-1471,Dhanmondi Block A Clinic #6,clinic,DMA-DHN-111,23.73371,90.38916
+SITE-1472,Kalabagan Block A Hospital #6,hospital,DMA-KLB-112,23.74818,90.38075
+SITE-1473,Mohammadpur Block A School #6,school,DMA-MDP-113,23.75301,90.37381
+SITE-1474,Shyamoli Block A Clinic #6,clinic,DMA-SYL-114,23.78003,90.37505
+SITE-1475,Kallyanpur Block A Hospital #6,hospital,DMA-KLP-115,23.78903,90.37069
+SITE-1476,Mirpur Zoo Block A School #6,school,DMA-MRZ-116,23.80688,90.34603
+SITE-1477,Shewrapara Block A Clinic #6,clinic,DMA-SHW-117,23.79633,90.36820
+SITE-1478,Kafrul Block A Hospital #6,hospital,DMA-KFR-118,23.79525,90.38552
+SITE-1479,Uttara Block A School #6,school,DMA-UTT-119,23.86920,90.38701
+SITE-1480,Dakshinkhan Block A Clinic #6,clinic,DMA-DKN-120,23.85417,90.41549
+SITE-1481,Jatrabari Block A Hospital #6,hospital,DMA-JTR-121,23.70042,90.45319
+SITE-1482,Sayedabad Block A School #6,school,DMA-SYD-122,23.71060,90.41525
+SITE-1483,Lalbagh Block A Clinic #6,clinic,DMA-LBG-123,23.71703,90.39509
+SITE-1484,Chawkbazar Block A Hospital #6,hospital,DMA-CHW-124,23.70640,90.39395
+SITE-1485,Motijheel Block A School #6,school,DMA-MOT-125,23.74579,90.41316
+SITE-1486,Bangshal Block A Clinic #6,clinic,DMA-BRD-126,23.72037,90.40031
+SITE-1487,Keraniganj North Block A Hospital #6,hospital,DMA-KRN-127,23.71475,90.39375
+SITE-1488,Demra Block A School #6,school,DMA-DMR-128,23.72637,90.47604
+SITE-1489,Khilkhet Block A Clinic #6,clinic,DMA-KHK-129,23.82319,90.43244
+SITE-1490,Banasree Block A Hospital #6,hospital,DMA-BNS-130,23.76045,90.42790
+SITE-1491,Banani Block B School #6,school,DMA-BAN-131,23.78821,90.41372
+SITE-1492,Gulshan Block B Clinic #6,clinic,DMA-GUL-132,23.79803,90.40613
+SITE-1493,Bashundhara Block B Hospital #6,hospital,DMA-BSH-133,23.82814,90.44593
+SITE-1494,Baridhara Block B School #6,school,DMA-BAR-134,23.81388,90.41787
+SITE-1495,Badda Block B Clinic #6,clinic,DMA-BDR-135,23.76763,90.41824
+SITE-1496,Rampura Block B Hospital #6,hospital,DMA-RMP-136,23.75899,90.42243
+SITE-1497,Khilgaon Block B School #6,school,DMA-KHL-137,23.75465,90.42252
+SITE-1498,Moghbazar Block B Clinic #6,clinic,DMA-MGB-138,23.75637,90.39276
+SITE-1499,Farmgate Block B Hospital #6,hospital,DMA-FRM-139,23.74876,90.39215

@@ -198,6 +198,7 @@ const VIEWS = [
   {id:'cases', n:'03', label:'Cases', bn:'কেস'},
   {id:'reports', n:'04', label:'Reports', bn:'রিপোর্ট'},
   {id:'system', n:'05', label:'System', bn:'সিস্টেম'},
+  {id:'db', n:'06', label:'Database', bn:'ডাটাবেস'},
 ];
 const fmtPct = v => `${(v*100).toFixed(0)}%`;
 const confBand = (c, lang='en') => {
@@ -508,7 +509,8 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
   const totalRawRep = queue.reduce((a,q)=>a+(q.roles?.citizen_reports?.raw_count||0),0);
   const totalUniqRep = queue.reduce((a,q)=>a+(q.roles?.citizen_reports?.unique_count||0),0);
   const openCases = queue.filter(q=>q.case?.status!=='closed').length;
-  const maxInflow = Math.max(1, ...queue.map(q=>Math.max(q.roles?.temporal_nrw?.latest_inflow_kl||0, q.roles?.temporal_nrw?.latest_metered_kl||0)));
+  const top8 = queue.slice(0,8);
+  const maxInflow = Math.max(1, ...top8.map(q=>Math.max(q.roles?.temporal_nrw?.latest_inflow_kl||0, q.roles?.temporal_nrw?.latest_metered_kl||0)));
   const qByDma = Object.fromEntries(queue.map(q=>[q.dma_id, q]));
   const recentCases = [...cases].sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'') || (qByDma[b.dma_id]?.priority_score||0)-(qByDma[a.dma_id]?.priority_score||0)).slice(0,5);
   const recentTelemetry = [...queue].sort((a,b)=>(b.roles?.temporal_nrw?.last_ts||'').localeCompare(a.roles?.temporal_nrw?.last_ts||'') || b.priority_score-a.priority_score).slice(0,5);
@@ -535,6 +537,7 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
             <button className="primary" onClick={()=>onNavigate('queue')}>{t('Open Investigation Queue →','তদন্ত কিউ খুলুন →')}</button>
             <button onClick={()=>onNavigate('map')}>{t('Open Google Maps →','গুগল ম্যাপস খুলুন →')}</button>
             <button onClick={()=>onNavigate('cases')}>{t('Manage Cases →','কেস পরিচালনা →')}</button>
+            <button onClick={()=>onNavigate('db')}>{t('Database Explorer →','ডাটাবেস ভিউ →')}</button>
             {me?.role==='admin' && <button onClick={()=>onNavigate('system')}>{t('System & Users →','সিস্টেম ও ব্যবহারকারী →')}</button>}
           </> : <>
             <button className="primary" onClick={onOpenAuth}>{t('Sign in to Operator Console →','অপারেটর কনসোলে সাইন ইন করুন →')}</button>
@@ -653,14 +656,14 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
 
         {token && queue.length > 0 && <div className="dash-2">
           <div className="card panel">
-            <h3>{t('DMA Priority & Confidence Diagram (click bar to inspect)','ডিএমএ অগ্রাধিকার ও আস্থা চিত্র (বিস্তারিত দেখতে বারে ক্লিক করুন)')}</h3>
+            <h3>{t('DMA Priority & Confidence (Top 8 · click bar to inspect)','ডিএমএ অগ্রাধিকার ও আস্থা (শীর্ষ ৮ · ক্লিক করুন)')}</h3>
             <svg viewBox="0 0 540 245" width="100%" role="img" aria-label="DMA priority and confidence chart">
               <rect x="0" y="0" width="540" height="245" fill="var(--surface2)" rx="8" />
               {[0, 0.25, 0.5, 0.75, 1.0].map(v => {
                 const x = 115 + v * 360;
                 return <g key={v}><line x1={x} y1="18" x2={x} y2="212" stroke="var(--line)" strokeDasharray="3 3" /><text x={x} y="228" textAnchor="middle" fontSize="10" fill="var(--muted)">{(v*100).toFixed(0)}</text></g>;
               })}
-              {queue.map((q, idx) => {
+              {top8.map((q, idx) => {
                 const y = 24 + idx * 23;
                 const w = Math.max(6, (q.priority_score||0) * 360);
                 const cls = priorityClass(q.priority_score);
@@ -676,10 +679,10 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
           </div>
 
           <div className="card panel">
-            <h3>{t('Water Balance: Latest Inflow vs Metered Consumption (kL/day)','পানির ভারসাম্য: সর্বশেষ ইনফ্লো বনাম মিটার্ড ব্যবহার (kL/দিন)')}</h3>
+            <h3>{t('Water Balance: Latest Inflow vs Metered (Top 8 · kL/day)','পানির ভারসাম্য: ইনফ্লো বনাম মিটার্ড (শীর্ষ ৮ · kL/দিন)')}</h3>
             <svg viewBox="0 0 540 245" width="100%" role="img" aria-label="Inflow vs metered water balance diagram">
               <rect x="0" y="0" width="540" height="245" fill="var(--surface2)" rx="8" />
-              {queue.map((q, idx) => {
+              {top8.map((q, idx) => {
                 const y = 22 + idx * 24;
                 const r1 = q.roles?.temporal_nrw || {};
                 const inf = r1.latest_inflow_kl || 0;
@@ -713,6 +716,7 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
               <span className="chip">{t('Next ETA','পরবর্তী ETA')}: {nextEtaLabel}</span>
             </div>
             {token && sensors.length ? <div>
+              <div style={{maxHeight:340,overflowY:'auto',paddingRight:4}}>
               {sensors.map(s => {
                 const delay = s.delay_minutes ?? (s.status==='offline' ? 480 : 0);
                 const pct = s.status==='live' ? 100 : s.status==='stale' ? Math.max(20, 100 - Math.min(80, delay/3)) : 8;
@@ -732,9 +736,10 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
                   <div style={{textAlign:'right'}}><span className={`chip ${s.status==='live'?'ok':s.status==='stale'?'warn':'risk'}`}>{s.status} · {ageLabel(s.delay_minutes)}</span></div>
                 </div>;
               })}
+              </div>
               <div style={{marginTop:10,paddingTop:10,borderTop:'1px solid var(--line)'}}>
                 <div className="small muted" style={{marginBottom:6}}><b>{t('Crew shift windows (crews.csv)','ক্রু শিফট সময়সূচি (crews.csv)')}:</b></div>
-                <div className="chips" style={{marginTop:0}}>
+                <div className="chips" style={{marginTop:0,maxHeight:110,overflowY:'auto'}}>
                   {crews.map(c=><span key={c.crew_id} className={`chip ${c.status==='available'?'ok':c.status==='busy'?'warn':''}`}>
                     {c.crew_id} ({c.zone_code}) · {c.status} · {c.shift} {c.shift_start?.slice(11,16)}–{c.shift_end?.slice(11,16)}Z · {c.max_jobs_per_shift} {t('jobs','কাজ')}
                   </span>)}
@@ -747,15 +752,18 @@ function HomeView({data, queue, token, me, pub, config, onAuth, onSelectDma, onN
           </div>
 
           <div className="card panel">
-            <h3>{t('Dataset Inventory','ডেটাসেট তালিকা')}</h3>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:8}}>
+              <h3 style={{margin:0}}>{t('Dataset Inventory','ডেটাসেট তালিকা')}</h3>
+              <span className="chip info">{(sys?.total_records ?? pub?.total_records ?? 0).toLocaleString()} {t('records','রেকর্ড')}</span>
+            </div>
             <div className="dataset-grid">
-              <div className="dataset-box"><div className="k">{t('DMAs','ডিএমএ')}</div><div className="v">{counts.dmas??8}</div></div>
-              <div className="dataset-box"><div className="k">{t('Observed rows','বাস্তব সারি')}</div><div className="v">{counts.real_metrics??17}</div></div>
-              <div className="dataset-box"><div className="k">{t('28d baseline','২৮-দিন বেসলাইন')}</div><div className="v">{counts.synthetic_metrics??224}</div></div>
-              <div className="dataset-box"><div className="k">{t('Reports','অভিযোগ')}</div><div className="v">{counts.citizen_reports??5}</div></div>
-              <div className="dataset-box"><div className="k">{t('Work orders','ওয়ার্ক অর্ডার')}</div><div className="v">{counts.work_orders??4}</div></div>
-              <div className="dataset-box"><div className="k">{t('Pressure events','প্রেশার ইভেন্ট')}</div><div className="v">{counts.pressure_events??3}</div></div>
-              <div className="dataset-box"><div className="k">{t('Critical sites','গুরুত্বপূর্ণ স্থান')}</div><div className="v">{counts.critical_sites??5}</div></div>
+              <div className="dataset-box"><div className="k">{t('DMAs','ডিএমএ')}</div><div className="v">{(counts.dmas??8).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('Observed rows','বাস্তব সারি')}</div><div className="v">{(counts.real_metrics??17).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('28d baseline','২৮-দিন বেসলাইন')}</div><div className="v">{(counts.synthetic_metrics??224).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('Reports','অভিযোগ')}</div><div className="v">{(counts.citizen_reports??5).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('Work orders','ওয়ার্ক অর্ডার')}</div><div className="v">{(counts.work_orders??4).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('Pressure events','প্রেশার ইভেন্ট')}</div><div className="v">{(counts.pressure_events??3).toLocaleString()}</div></div>
+              <div className="dataset-box"><div className="k">{t('Critical sites','গুরুত্বপূর্ণ স্থান')}</div><div className="v">{(counts.critical_sites??5).toLocaleString()}</div></div>
               <div className="dataset-box"><div className="k">{t('Landmarks / polys','ল্যান্ডমার্ক / পলি')}</div><div className="v">{counts.landmarks??8} / {counts.boundary_polygons??2}</div></div>
             </div>
           </div>
@@ -838,7 +846,12 @@ function CasePanel({item, token, onChanged, onRefresh, canAct, config}) {
 }
 
 function QueueView({queue, selected, setSelected, token, onChanged, onRefresh, canAct, config, lang}) {
-  const item = selected || queue[0];
+  const [filterQ, setFilterQ] = useState('');
+  const filteredQueue = !filterQ.trim() ? queue : queue.filter(q => {
+    const s = filterQ.trim().toLowerCase();
+    return q.dma_id.toLowerCase().includes(s) || (q.dma_name||'').toLowerCase().includes(s) || (q.pattern||'').toLowerCase().includes(s) || (q.zone_code||'').toLowerCase().includes(s);
+  });
+  const item = selected || filteredQueue[0] || queue[0];
   if(!queue.length) return <div className="empty">{t('No DMAs above threshold. Last compute:','সীমার উপরে কোনো ডিএমএ নেই। সর্বশেষ হিসাব:')} {new Date().toISOString()}.</div>;
   const copyAlert = async () => {
     try { await navigator.clipboard.writeText(item.bangla_alert || ''); onChanged(t('Bangla alert copied','বাংলা সতর্কতা কপি হয়েছে')); }
@@ -853,7 +866,8 @@ function QueueView({queue, selected, setSelected, token, onChanged, onRefresh, c
   const cSites = r4.critical_sites_detail || [];
   return <div className="queue-layout">
     <div className="queue-list">
-      {queue.map(it=>{
+      <input placeholder={t('Filter DMAs, zone, pattern…','ডিএমএ, জোন বা ধরন খুঁজুন…')} value={filterQ} onChange={e=>setFilterQ(e.target.value)} style={{marginBottom:6}} />
+      {filteredQueue.map(it=>{
         const hyd = it.roles?.hydraulic_stress || {};
         const stale = hyd.feed_status && hyd.feed_status !== 'live';
         const pCls = priorityClass(it.priority_score);
@@ -1331,6 +1345,7 @@ function MapView({queue, selected, setSelected, config, prefs, lang}) {
 function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
   const [cases,setCases]=useState([]);
   const [sel,setSel]=useState(null);
+  const [filterQ,setFilterQ]=useState('');
   const [owner,setOwner]=useState('unassigned');
   const [notes,setNotes]=useState('');
   const [resolution,setResolution]=useState('');
@@ -1355,11 +1370,19 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
   };
   const steps=['open','assigned','acknowledged','in_progress','escalated','closed'];
   const qByDma = Object.fromEntries((queue||[]).map(q=>[q.dma_id, q]));
-  const sortedCases = [...cases].sort((a,b)=>(qByDma[b.dma_id]?.priority_score||0)-(qByDma[a.dma_id]?.priority_score||0));
+  const sortedCases = [...cases]
+    .filter(c => {
+      if (!filterQ.trim()) return true;
+      const s = filterQ.trim().toLowerCase();
+      const q = qByDma[c.dma_id];
+      return c.dma_id.toLowerCase().includes(s) || (q?.dma_name||'').toLowerCase().includes(s) || c.status.toLowerCase().includes(s) || (c.owner||'').toLowerCase().includes(s);
+    })
+    .sort((a,b)=>(qByDma[b.dma_id]?.priority_score||0)-(qByDma[a.dma_id]?.priority_score||0));
   const selQ = sel ? qByDma[sel.dma_id] : null;
   return <div className="sys-layout">
     <div className="card panel">
       <h3>{t('Cases','কেসসমূহ')} ({sortedCases.length})</h3>
+      <input placeholder={t('Filter cases…','কেস খুঁজুন…')} value={filterQ} onChange={e=>setFilterQ(e.target.value)} style={{marginBottom:8}} />
       <div className="queue-list" style={{maxHeight:640,overflow:'auto',position:'static'}}>
         {sortedCases.map(c=>{
           const q = qByDma[c.dma_id];
@@ -1431,9 +1454,17 @@ function CasesView({queue, token, onChanged, onRefresh, canAct, config, lang}) {
 function ReportsView({queue, token, onChanged, lang}) {
   const [reports,setReports]=useState([]);
   const [meta,setMeta]=useState({raw:0,unique:0,ambiguous_unassigned:0});
-  const [dma,setDma]=useState('DMA-DHN-003');
-  const item=queue.find(q=>q.dma_id===dma) || queue.find(q=>q.pattern?.includes('report')) || queue[0];
-  useEffect(()=>{apiJson(`/api/reports?dma_id=${encodeURIComponent(dma)}`,{},token).then(j=>{setReports(j.reports||[]);setMeta({raw:j.raw||0,unique:j.unique||0,ambiguous_unassigned:j.ambiguous_unassigned||0});}).catch(e=>onChanged(e.message,true));},[dma,token,queue]);
+  const [dma,setDma]=useState('ALL');
+  const [qTxt,setQTxt]=useState('');
+  const [offset,setOffset]=useState(0);
+  const limit = 100;
+  const item = (dma !== 'ALL' ? queue.find(q=>q.dma_id===dma) : null) || queue.find(q=>q.pattern?.includes('report')) || queue[0];
+  useEffect(()=>{
+    const params = new URLSearchParams({limit:String(limit), offset:String(offset)});
+    if (dma !== 'ALL') params.set('dma_id', dma);
+    if (qTxt.trim()) params.set('q', qTxt.trim());
+    apiJson(`/api/reports?${params.toString()}`,{},token).then(j=>{setReports(j.reports||[]);setMeta({raw:j.raw||0,unique:j.unique||0,ambiguous_unassigned:j.ambiguous_unassigned||0});}).catch(e=>onChanged(e.message,true));
+  },[dma,qTxt,offset,token,queue]);
   const r3=item?.roles?.citizen_reports||{};
   const channels=[...new Set(reports.map(r=>r.channel))];
   const dupCount=reports.filter(r=>r.reading.startsWith('Duplicate')).length;
@@ -1441,25 +1472,33 @@ function ReportsView({queue, token, onChanged, lang}) {
   return <div className="sys-layout">
     <div className="card panel">
       <div className="pagehead"><div><h2>{t('Reports','অভিযোগসমূহ')}</h2><div className="muted">{t('Report flood · gazetteer mapping · deduplication · verification first','অভিযোগ প্রবাহ · গেজেটিয়ার ম্যাপিং · ডুপ্লিকেট বাদ · আগে যাচাই')}</div></div>
-        <select value={dma} onChange={e=>setDma(e.target.value)} style={{width:'auto'}}>{queue.map(q=><option key={q.dma_id} value={q.dma_id}>{q.dma_id} — {q.dma_name}</option>)}</select></div>
+        <div className="toolbar">
+          <input placeholder={t('Search report text / landmark…','অভিযোগ বা ল্যান্ডমার্ক খুঁজুন…')} value={qTxt} onChange={e=>{setOffset(0);setQTxt(e.target.value);}} style={{width:210}} />
+          <select value={dma} onChange={e=>{setOffset(0);setDma(e.target.value);}} style={{width:'auto'}}><option value="ALL">{t('All DMAs','সব ডিএমএ')} ({queue.length})</option>{queue.map(q=><option key={q.dma_id} value={q.dma_id}>{q.dma_id} — {q.dma_name}</option>)}</select>
+        </div></div>
       <div className="kv" style={{gridTemplateColumns:'repeat(4,1fr)',marginTop:12}}>
-        <div className="box"><div className="k">{t('Raw reports','মোট অভিযোগ')}</div><div className="v">{meta.raw}</div></div>
-        <div className="box"><div className="k">{t('Unique after dedup','ডুপ্লিকেট বাদে ইউনিক')}</div><div className="v">{meta.unique}</div></div>
+        <div className="box"><div className="k">{t('Raw reports','মোট অভিযোগ')}</div><div className="v">{meta.raw.toLocaleString()}</div></div>
+        <div className="box"><div className="k">{t('Unique after dedup','ডুপ্লিকেট বাদে ইউনিক')}</div><div className="v">{meta.unique.toLocaleString()}</div></div>
         <div className="box"><div className="k">{t('Declared duplicates','ঘোষিত ডুপ্লিকেট')}</div><div className="v">{dupCount}</div></div>
-        <div className="box"><div className="k">{t('Ambiguous (global)','অস্পষ্ট (সামগ্রিক)')}</div><div className="v">{ambiguous || meta.ambiguous_unassigned}</div></div>
+        <div className="box"><div className="k">{t('Ambiguous (global)','অস্পষ্ট (সামগ্রিক)')}</div><div className="v">{meta.ambiguous_unassigned || ambiguous}</div></div>
       </div>
       <div className="metrics-strip" style={{marginTop:10}}>
-        <span className="metric">{t('Raw → unique','মোট → ইউনিক')} <b>{meta.raw} → {meta.unique}</b></span>
+        <span className="metric">{t('Showing','প্রদর্শিত')} <b>{reports.length ? `${offset+1}–${offset+reports.length}` : '0'} / {meta.raw.toLocaleString()}</b></span>
         <span className="metric">{t('Channels','মাধ্যম')} <b>{channels.join(', ')||t('none','নেই')}</b></span>
         <span className="metric">{t('Role score','রোল স্কোর')} <b>{r3.score?.toFixed(2)??'—'}</b></span>
         <span className="metric">{t('Duplicate ratio','ডুপ্লিকেট হার')} <b>{r3.dup_ratio!=null?`${Math.round(r3.dup_ratio*100)}%`:'—'}</b></span>
       </div>
       <div className="table-wrap" style={{marginTop:12}}>
         <table><thead><tr><th>#</th><th>{t('ID','আইডি')}</th><th>UTC</th><th>{t('Channel','মাধ্যম')}</th><th>{t('Landmark','ল্যান্ডমার্ক')}</th><th>{t('Text (redacted)','বিবরণ (PII-মুক্ত)')}</th><th>{t('Reading','বিশ্লেষণ')}</th></tr></thead><tbody>
-          {reports.map((r,i)=><tr key={r.report_id||i}><td>{i+1}</td><td className="mono">{r.report_id}</td><td className="mono">{r.ts}</td><td>{r.channel}</td><td>{r.landmark||'—'}</td><td className="wrap-cell">{r.text}</td><td><span className={`chip ${r.reading.startsWith('Duplicate')?'warn':r.reading.startsWith('Ambiguous')?'risk':'ok'}`}>{r.reading}</span></td></tr>)}
+          {reports.map((r,i)=><tr key={r.report_id||i}><td>{offset+i+1}</td><td className="mono">{r.report_id}</td><td className="mono">{r.ts}</td><td>{r.channel}</td><td>{r.landmark||'—'}</td><td className="wrap-cell">{r.text}</td><td><span className={`chip ${r.reading.startsWith('Duplicate')?'warn':r.reading.startsWith('Ambiguous')?'risk':'ok'}`}>{r.reading}</span></td></tr>)}
         </tbody></table>
-        {!reports.length && <div className="muted small" style={{padding:12}}>{t('No reports mapped to this DMA.','এই ডিএমএ-তে কোনো অভিযোগ নেই।')}</div>}
+        {!reports.length && <div className="muted small" style={{padding:12}}>{t('No reports match filter.','কোনো অভিযোগ পাওয়া যায়নি।')}</div>}
       </div>
+      {meta.raw > limit && <div className="toolbar" style={{marginTop:10,justifyContent:'space-between'}}>
+        <button disabled={offset===0} onClick={()=>setOffset(Math.max(0, offset - limit))}>{t('← Previous','← পূর্ববর্তী')}</button>
+        <span className="small muted">{t('Page','পৃষ্ঠা')} {Math.floor(offset/limit)+1} / {Math.ceil(meta.raw/limit)}</span>
+        <button disabled={offset + limit >= meta.raw} onClick={()=>setOffset(offset + limit)}>{t('Next →','পরবর্তী →')}</button>
+      </div>}
     </div>
     <div className="card detail">
       <div className="detail-head"><div><div className="muted small">{t('FUSION VERDICT','ফিউশন সিদ্ধান্ত')}</div><h2>{item?.dma_id||'—'}</h2><div className="muted">{item?.pattern?.replaceAll('_',' ')}</div></div>
@@ -1480,6 +1519,7 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
   const [resp,setResp]=useState(null);
   const [rejects,setRejects]=useState([]);
   const [users,setUsers]=useState([]);
+  const [valMetrics,setValMetrics]=useState(null);
   const [busy,setBusy]=useState('');
   const [tab,setTab]=useState('feeds');
   const lang = prefs.lang || 'en';
@@ -1488,8 +1528,9 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
   const mapMode = prefs.map || (config?.google_maps_enabled ? 'google' : 'schematic');
   const load=()=>Promise.all([
     apiJson('/api/system',{},token), apiJson('/api/resilience/roles',{},token), apiJson('/api/ingest/rejected',{},token),
-    me?.role==='admin'?apiJson('/api/auth/users',{},token):Promise.resolve({users:[]})
-  ]).then(([a,b,c,d])=>{setSys(a);setResp(b);setRejects(c.log||[]);setUsers(d.users||[]);}).catch(e=>onChanged(e.message,true));
+    me?.role==='admin'?apiJson('/api/auth/users',{},token):Promise.resolve({users:[]}),
+    apiJson('/api/validation/metrics',{},token).catch(()=>null),
+  ]).then(([a,b,c,d,v])=>{setSys(a);setResp(b);setRejects(c.log||[]);setUsers(d.users||[]);setValMetrics(v?.metrics||null);}).catch(e=>onChanged(e.message,true));
   useEffect(()=>{ load(); },[token, me?.role]);
   const savePrefs=async patch=>{
     const next={...prefs,...patch}; setPrefs(next);
@@ -1499,6 +1540,15 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
   const reset=async()=>{setBusy('reset');try{await apiJson('/api/scenarios/reset',{method:'POST'},token); onChanged(t('Baseline restored','বেসলাইন পুনরুদ্ধার হয়েছে')); await load(); if(onRefresh) onRefresh();}catch(e){onChanged(e.message,true);}finally{setBusy('');}};
   const toggle=async r=>{try{const j=await apiJson(`/api/resilience/toggle-role/${r}`,{method:'POST'},token); onChanged(`${r} ${j.disabled_roles.includes(r)?t('failed (review required)','বিচ্ছিন্ন (পর্যালোচনা প্রয়োজন)'):t('recovered','পুনরুদ্ধার')}`); await load(); if(onRefresh) onRefresh();}catch(e){onChanged(e.message,true);}};
   const invalidTest=async()=>{setBusy('invalid');try{const j=await apiJson('/api/ingest/test-invalid',{method:'POST'},token); onChanged(`${t('Invalid ingest:','অবৈধ ইনজেস্ট:')} ${j.accepted} ${t('accepted','গৃহীত')}, ${j.rejected} ${t('rejected','প্রত্যাখ্যাত')}`); await load();}catch(e){onChanged(e.message,true);}finally{setBusy('');}};
+  const switchDataset = async m => {
+    setBusy(m);
+    try {
+      const j = await apiJson(`/api/dataset/mode/${m}`, {method:'POST'}, token);
+      onChanged(`${t('Dataset mode','ডেটাসেট মোড')}: ${j.dataset_mode} (${(j.total_records||0).toLocaleString()})`);
+      await load();
+      if (onRefresh) onRefresh();
+    } catch(e) { onChanged(e.message, true); } finally { setBusy(''); }
+  };
   const setRole=async(username,role)=>{try{await apiJson(`/api/auth/users/${encodeURIComponent(username)}/role?role=${encodeURIComponent(role)}`,{method:'PUT'},token); onChanged(`${username} → ${role}`); await load();}catch(e){onChanged(e.message,true);}};
   const services=[
     {name:'API', ok:sys?.status==='ok', note:'FastAPI · /healthz'},
@@ -1593,6 +1643,33 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
             </tbody></table>
           </div> : <div className="small muted">{t('No rejected rows in this session. Run the test to confirm 6/6 invalid rows are rejected and logged.','এই সেশনে কোনো প্রত্যাখ্যাত সারি নেই। ৬/৬টি অবৈধ সারি প্রত্যাখ্যান দেখাতে পরীক্ষাটি চালান।')}</div>}
         </div>
+
+        {valMetrics && <div className="card panel">
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:10}}>
+            <h3 style={{margin:0}}>{t('Offline Model Validation Accuracy (quarantined labels)','অফলাইন মডেল যাচাইকরণ নির্ভুলতা (কোয়ারেন্টাইন্ড লেবেল)')}</h3>
+            <span className="chip ok">{valMetrics.quarantine_verified ? t('Labels quarantined','লেবেল কোয়ারেন্টাইন্ড') : '—'}</span>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>{t('Suite','সুইট')}</th><th>{t('DMAs / Support','ডিএমএ / সংখ্যা')}</th><th>{t('Binary Acc','বাইনারি নির্ভুলতা')}</th><th>{t('Multiclass Acc','মাল্টিক্লাস নির্ভুলতা')}</th><th>{t('Precision','প্রিসিশন')}</th><th>{t('Recall','রিকল')}</th><th>F1</th><th>{t('Artifact Reject','আর্টিফ্যাক্ট')}</th></tr></thead>
+              <tbody>
+                {['starter','holdout','50k','200k'].filter(k=>valMetrics[k]).map(k=>{
+                  const m = valMetrics[k];
+                  return <tr key={k}>
+                    <td className="mono" style={{fontWeight:600}}>{k}</td>
+                    <td className="num">{m.support}</td>
+                    <td className="num"><b>{(m.accuracy*100).toFixed(1)}%</b></td>
+                    <td className="num">{(m.multiclass_accuracy*100).toFixed(2)}%</td>
+                    <td className="num">{(m.precision*100).toFixed(1)}%</td>
+                    <td className="num">{(m.recall*100).toFixed(1)}%</td>
+                    <td className="num">{(m.f1*100).toFixed(1)}%</td>
+                    <td className="num">{m.billing_artifact_accuracy!=null?`${(m.billing_artifact_accuracy*100).toFixed(1)}%`:'—'}</td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>}
       </div>
 
       <div className="stack">
@@ -1604,6 +1681,15 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
               <div className="toolbar">{['a','b','c','d','e'].map(s=><button key={s} className={(data?.active_scenarios||[]).includes(s)?'primary':''} disabled={!canScenario||!!busy} onClick={()=>replay(s)}>{busy===s?'…':s.toUpperCase()}</button>)}<button className="warn" disabled={!canScenario||!!busy} onClick={reset}>{t('Reset','রিসেট')}</button></div>
               <div className="small muted" style={{marginTop:6}}>{t('Active','সক্রিয়')}: {(data?.active_scenarios||[]).join(', ').toUpperCase()||t('none','নেই')} · B = {t('report flood','অভিযোগ প্রবাহ')} · C = {t('stale pressure','বাসি প্রেশার')}</div>
               {!canScenario && <div className="small muted" style={{marginTop:4}}>{t('Replay requires coordinator or admin.','রিপ্লের জন্য coordinator বা admin প্রয়োজন।')}</div>}
+            </div>
+            <div style={{borderTop:'1px solid var(--line)',paddingTop:10}}>
+              <div className="small muted" style={{marginBottom:6}}>{t('Dataset scale mode','ডেটাসেট স্কেল মোড')}</div>
+              <div className="toolbar">
+                <button className={sys?.dataset_mode==='200k'?'primary':''} disabled={!canScenario||!!busy} onClick={()=>switchDataset('200k')}>{t('200K (2 Lacs)','২ লক্ষ (২,০০,০০০+)')}</button>
+                <button className={sys?.dataset_mode==='50k'?'primary':''} disabled={!canScenario||!!busy} onClick={()=>switchDataset('50k')}>{t('50K Scale','৫০ হাজার')}</button>
+                <button className={sys?.dataset_mode==='starter'?'primary':''} disabled={!canScenario||!!busy} onClick={()=>switchDataset('starter')}>{t('Starter Pack','স্টার্টার প্যাক')}</button>
+              </div>
+              <div className="small muted" style={{marginTop:6}}>{t('Loaded records','লোডকৃত রেকর্ড')}: <b>{(sys?.total_records ?? data?.total_records ?? 0).toLocaleString()}</b></div>
             </div>
             <div style={{borderTop:'1px solid var(--line)',paddingTop:10}}>
               <div className="small muted" style={{marginBottom:6}}>{t('Fault switches (role / fusion)','ফল্ট সুইচ (রোল / ফিউশন)')}</div>
@@ -1644,6 +1730,141 @@ function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, 
             <a className="chip" href="/api/public/summary">/api/public/summary</a>
           </div>
         </div>
+      </div>
+    </div>
+  </div>;
+}
+
+function DatabaseView({queue, token, onChanged, lang}) {
+  const [overview, setOverview] = useState(null);
+  const [table, setTable] = useState('dma_metrics');
+  const [tableData, setTableData] = useState(null);
+  const [qTxt, setQTxt] = useState('');
+  const [dmaFilter, setDmaFilter] = useState('');
+  const [limit, setLimit] = useState(50);
+  const [offset, setOffset] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  const loadOverview = () => apiJson('/api/db/overview', {}, token).then(setOverview).catch(e=>onChanged(e.message, true));
+  const loadTable = (tbl=table, q=qTxt, dma=dmaFilter, lim=limit, off=offset) => {
+    setBusy(true);
+    const params = new URLSearchParams({limit: String(lim), offset: String(off)});
+    if (q.trim()) params.set('q', q.trim());
+    if (dma) params.set('dma_id', dma);
+    apiJson(`/api/db/table/${encodeURIComponent(tbl)}?${params.toString()}`, {}, token)
+      .then(setTableData)
+      .catch(e=>onChanged(e.message, true))
+      .finally(()=>setBusy(false));
+  };
+
+  useEffect(()=>{ loadOverview(); }, [token]);
+  useEffect(()=>{ loadTable(table, qTxt, dmaFilter, limit, offset); }, [token, table, qTxt, dmaFilter, limit, offset]);
+
+  const exportTable = async fmt => {
+    try {
+      const params = new URLSearchParams({fmt, limit: '1000'});
+      if (qTxt.trim()) params.set('q', qTxt.trim());
+      if (dmaFilter) params.set('dma_id', dmaFilter);
+      const res = await fetch(`/api/db/table/${encodeURIComponent(table)}/export?${params.toString()}`, {
+        headers: {Authorization: `Bearer ${token}`}
+      });
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const text = await res.text();
+      const blob = new Blob([text], {type: fmt==='json' ? 'application/json' : 'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${table}.${fmt}`;
+      a.click();
+    } catch(e) { onChanged(e.message, true); }
+  };
+
+  const tables = overview?.tables || [];
+  const rows = tableData?.rows || [];
+  const cols = tableData?.columns || [];
+  const filteredTotal = tableData?.filtered_rows ?? 0;
+
+  return <div className="stack">
+    <div className="strip">
+      <div className="card stat"><div className="label">{t('Total records','মোট রেকর্ড')}</div><div className="value">{(overview?.total_records ?? 0).toLocaleString()}</div><div className="small muted">{t('mode','মোড')}: {(overview?.dataset_mode || '—').toUpperCase()}</div></div>
+      <div className="card stat"><div className="label">{t('Database tables','ডাটাবেস টেবিল')}</div><div className="value">{tables.length}</div><div className="small muted">{t('SQLite + Schema Store','SQLite + স্কিমা স্টোর')}</div></div>
+      <div className="card stat"><div className="label">{t('SQLite rows','SQLite সারি')}</div><div className="value">{(overview?.sqlite_records ?? 0).toLocaleString()}</div><div className="small muted">cases · audit · users</div></div>
+      <div className="card stat"><div className="label">{t('Active table','নির্বাচিত টেবিল')}</div><div className="value" style={{fontSize:18}}>{table}</div><div className="small muted">{filteredTotal.toLocaleString()} {t('rows','সারি')}</div></div>
+    </div>
+
+    <div className="queue-layout">
+      <div className="card panel queue-list" style={{padding:12}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <h3 style={{margin:0}}>{t('Tables','টেবিলসমূহ')}</h3>
+          <button className="small" onClick={()=>{loadOverview();loadTable();}}>{t('Refresh','রিফ্রেশ')}</button>
+        </div>
+        {tables.map(tb => {
+          const isSel = tb.name === table;
+          return <div key={tb.name} className={`qitem ${isSel?'selected':''}`} onClick={()=>{if(!tb.restricted){setOffset(0);setTable(tb.name);}}} style={{opacity:tb.restricted?0.55:1,padding:10}}>
+            <div className="qtop">
+              <div>
+                <div className="qtitle mono" style={{fontSize:13}}>{tb.name}</div>
+                <div className="qsub">{tb.engine}{tb.restricted?` · ${t('admin only','শুধু অ্যাডমিন')}`:''}</div>
+              </div>
+              <div style={{textAlign:'right'}}>
+                <span className={`chip ${tb.engine.startsWith('SQLite')?'info':'ok'}`}>{tb.row_count!=null?tb.row_count.toLocaleString():'—'}</span>
+              </div>
+            </div>
+          </div>;
+        })}
+      </div>
+
+      <div className="card detail">
+        <div className="detail-head">
+          <div>
+            <div className="muted small">{tableData?.engine || '—'} · {cols.length} {t('columns','কলাম')}</div>
+            <h2 className="mono">{table}</h2>
+          </div>
+          <div className="toolbar">
+            <button onClick={()=>exportTable('json')}>{t('Export JSON','JSON এক্সপোর্ট')}</button>
+            <button onClick={()=>exportTable('csv')}>{t('Export CSV','CSV এক্সপোর্ট')}</button>
+          </div>
+        </div>
+
+        <div className="toolbar" style={{margin:'12px 0'}}>
+          <input placeholder={t('Search rows in table…','টেবিলের সারিতে খুঁজুন…')} value={qTxt} onChange={e=>{setOffset(0);setQTxt(e.target.value);}} style={{flex:'1 1 220px'}} />
+          <select value={dmaFilter} onChange={e=>{setOffset(0);setDmaFilter(e.target.value);}} style={{width:210}}>
+            <option value="">{t('All DMAs','সব ডিএমএ')}</option>
+            {queue.map(q=><option key={q.dma_id} value={q.dma_id}>{q.dma_id} — {q.dma_name}</option>)}
+          </select>
+          <select value={limit} onChange={e=>{setOffset(0);setLimit(Number(e.target.value));}} style={{width:110}}>
+            {[25,50,100,200].map(n=><option key={n} value={n}>{n} / {t('page','পৃষ্ঠা')}</option>)}
+          </select>
+        </div>
+
+        <div className="metrics-strip" style={{marginBottom:10}}>
+          <span className="metric">{t('Total','মোট')}: <b>{(tableData?.total_rows ?? 0).toLocaleString()}</b></span>
+          <span className="metric">{t('Matching','মিলকৃত')}: <b>{filteredTotal.toLocaleString()}</b></span>
+          <span className="metric">{t('Showing','প্রদর্শিত')}: <b>{rows.length ? `${offset+1}–${offset+rows.length}` : '0'}</b></span>
+          {busy && <span className="metric">{t('Loading…','লোড হচ্ছে…')}</span>}
+        </div>
+
+        <div className="table-wrap" style={{maxHeight:540,overflow:'auto'}}>
+          <table>
+            <thead><tr><th>#</th>{cols.map(c=><th key={c} className="mono">{c}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((r, i) => <tr key={i}>
+                <td className="mono muted">{offset + i + 1}</td>
+                {cols.map(c => {
+                  const val = r[c];
+                  const txt = val === null || val === undefined || val === '' ? '—' : typeof val === 'boolean' ? String(val) : String(val);
+                  return <td key={c} className={c.includes('id')||c==='ts'||c.endsWith('_at')||typeof val==='number'?'mono':''} style={{maxWidth:300,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={txt}>{txt}</td>;
+                })}
+              </tr>)}
+            </tbody>
+          </table>
+          {!rows.length && <div className="small muted" style={{padding:14}}>{t('No matching rows in this table.','এই টেবিলে কোনো সারি পাওয়া যায়নি।')}</div>}
+        </div>
+
+        {filteredTotal > limit && <div className="toolbar" style={{marginTop:10,justifyContent:'space-between'}}>
+          <button disabled={offset===0} onClick={()=>setOffset(Math.max(0, offset - limit))}>{t('← Previous','← পূর্ববর্তী')}</button>
+          <span className="small muted">{t('Page','পৃষ্ঠা')} {Math.floor(offset/limit)+1} / {Math.max(1, Math.ceil(filteredTotal/limit))}</span>
+          <button disabled={offset + limit >= filteredTotal} onClick={()=>setOffset(offset + limit)}>{t('Next →','পরবর্তী →')}</button>
+        </div>}
       </div>
     </div>
   </div>;
@@ -1731,9 +1952,10 @@ function App(){
     const onKey=e=>{
       if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
       const n=Number(e.key);
-      if(e.key>='0'&&e.key<='5'&&VIEWS[n]){navigate(VIEWS[n].id);e.preventDefault();}
+      if(e.key>='0'&&e.key<='6'&&VIEWS[n]){navigate(VIEWS[n].id);e.preventDefault();}
       if(e.key==='h'){navigate('home');e.preventDefault();}
       if(e.key==='m'){navigate('map');e.preventDefault();}
+      if(e.key==='d'){navigate('db');e.preventDefault();}
       if(e.key==='s'){navigate('system');e.preventDefault();}
       if(e.key==='q'){navigate('queue');e.preventDefault();}
     };
@@ -1766,7 +1988,8 @@ function App(){
     try{await apiJson('/api/scenarios/reset',{method:'POST'},token); flash(t('Baseline restored','বেসলাইন পুনরুদ্ধার হয়েছে')); await fetchData();}
     catch(e){flash(e.message,true);} finally{setScenarioBusy('');}
   };
-  const degraded=(data?.degraded_count ?? pub?.feeds_degraded ?? 0)>0;
+  const hasDegradedFeed = (data?.queue||[]).some(q=>['stale','offline'].includes(q.roles?.hydraulic_stress?.feed_status)) || ((pub?.feed_eta?.stale||0) + (pub?.feed_eta?.offline||0) > 0);
+  const degraded = token ? hasDegradedFeed : ((pub?.feed_eta?.stale||0) + (pub?.feed_eta?.offline||0) > 0);
   const capacity=data?.capacity||{crews_available:pub?.crew_summary?.crews_available??1,jobs_capacity:pub?.crew_summary?.jobs_capacity??2,crews_total:pub?.crew_summary?.crews_total??5};
   const active=(data?.active_scenarios||pub?.active_scenarios||[]);
   return <div className="app">
@@ -1816,6 +2039,7 @@ function App(){
         {token && view==='cases' && <CasesView queue={data?.queue||[]} token={token} onChanged={flash} onRefresh={fetchData} canAct={canAct} config={config} lang={lang}/>}
         {token && view==='reports' && <ReportsView queue={data?.queue||[]} token={token} onChanged={flash} lang={lang}/>}
         {token && view==='system' && <SystemView data={data} queue={data?.queue||[]} token={token} onChanged={flash} onRefresh={fetchData} prefs={prefs} setPrefs={setPrefs} me={me} canScenario={canScenario} canFault={canFault} config={config}/>}
+        {token && view==='db' && <DatabaseView queue={data?.queue||[]} token={token} onChanged={flash} lang={lang}/>}
       </main>
     </div>
     {showAuth && <div className="modal-bg" onClick={e=>{if(e.target===e.currentTarget)setShowAuth(false);}}>

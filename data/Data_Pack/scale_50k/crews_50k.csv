@@ -1,0 +1,19 @@
+crew_id,crew_name,crew_type,assignee_role,shift,shift_start,shift_end,status,base_zone_code,max_jobs_per_shift
+CRW-100,Dhaka Acoustic Survey Unit 1,acoustic_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,available,BAN,1
+CRW-101,Dhaka Excavation Repair Unit 2,excavation_repair,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,available,BAR,2
+CRW-102,Dhaka Pressure Survey Unit 3,pressure_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,available,BDR,3
+CRW-103,Dhaka Meter Audit Unit 4,meter_audit,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,available,BSH,1
+CRW-104,Dhaka Acoustic Survey Unit 5,acoustic_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,available,CHW,2
+CRW-105,Dhaka Excavation Repair Unit 6,excavation_repair,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,available,DHN,3
+CRW-106,Dhaka Pressure Survey Unit 7,pressure_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,busy,DKN,1
+CRW-107,Dhaka Meter Audit Unit 8,meter_audit,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,busy,FRM,2
+CRW-108,Dhaka Acoustic Survey Unit 9,acoustic_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,busy,GUL,3
+CRW-109,Dhaka Excavation Repair Unit 10,excavation_repair,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,busy,JTR,1
+CRW-110,Dhaka Pressure Survey Unit 11,pressure_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,busy,KFR,2
+CRW-111,Dhaka Meter Audit Unit 12,meter_audit,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,busy,KHL,3
+CRW-112,Dhaka Acoustic Survey Unit 13,acoustic_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,off_shift,KLB,1
+CRW-113,Dhaka Excavation Repair Unit 14,excavation_repair,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,off_shift,KLP,2
+CRW-114,Dhaka Pressure Survey Unit 15,pressure_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,off_shift,KWR,3
+CRW-115,Dhaka Meter Audit Unit 16,meter_audit,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,off_shift,LBG,1
+CRW-116,Dhaka Acoustic Survey Unit 17,acoustic_survey,crew_lead_night,night,2025-12-01T16:00:00Z,2025-12-02T02:00:00Z,off_shift,MDP,2
+CRW-117,Dhaka Excavation Repair Unit 18,excavation_repair,crew_lead_day,day,2025-12-01T02:00:00Z,2025-12-01T14:00:00Z,off_shift,MGB,3

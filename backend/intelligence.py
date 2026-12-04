@@ -50,18 +50,29 @@ class IntelligencePipeline:
     def __init__(self, store: DataStore):
         self.store = store
         self.disabled_roles: Set[str] = set()  # live resilience / fault injection
+        self._reports_cache_ver: int = -1
+        self._reports_cache: Dict[str, Dict[str, Any]] = {}
+        self._reports_mapped_rows: List[Tuple[Dict[str, Any], Optional[str], bool]] = []
+        self._fusion_cache_key: Optional[Tuple[Any, ...]] = None
+        self._fusion_cache: List[Dict[str, Any]] = []
+
+    def _get_dma_metrics(self, dma_id: str) -> List[Dict[str, Any]]:
+        indexed = getattr(self.store, "metrics_by_dma", None)
+        if indexed and dma_id in indexed:
+            return [r for r in indexed[dma_id] if r.get("night_flow_kl_h") is not None]
+        rows = [r for r in self.store.dma_metrics
+                if r["dma_id"] == dma_id and r.get("night_flow_kl_h") is not None]
+        return sorted(rows, key=lambda x: x["ts"])
 
     # ------------------------------------------------------------------
     # ROLE 1: Temporal / NRW Anomaly Detector (28d baseline + CUSUM)
     # ------------------------------------------------------------------
     def role_temporal_nrw(self, dma_id: str) -> Dict[str, Any]:
-        rows = [r for r in self.store.dma_metrics
-                if r["dma_id"] == dma_id and r.get("night_flow_kl_h") is not None]
+        rows = self._get_dma_metrics(dma_id)
         if not rows:
             return {"score": 0.0, "pattern": "no_data", "artifact": False, "nf_pct": 0.0,
                     "nrw_band": "unknown", "evidence": "No telemetry available", "last_ts": None}
 
-        rows = sorted(rows, key=lambda x: x["ts"])
         latest = rows[-1]
         baseline = [r for r in rows[:-1] if "billing_batch" not in r.get("data_quality_flags", [])] or rows[:-1]
 
@@ -154,9 +165,11 @@ class IntelligencePipeline:
     # ------------------------------------------------------------------
     def role_hydraulic_stress(self, dma_id: str) -> Dict[str, Any]:
         feed = self.store.pressure_feed_status.get(dma_id, {"status": "live", "delay_minutes": 0})
-        p_events = [e for e in self.store.pressure_events if e.get("dma_id") == dma_id]
-        open_wos = [w for w in self.store.work_orders.values()
-                    if w.get("dma_id") == dma_id and w.get("status") != "closed"]
+        e_idx = getattr(self.store, "events_by_dma", None)
+        p_events = e_idx.get(dma_id, []) if e_idx else [e for e in self.store.pressure_events if e.get("dma_id") == dma_id]
+        w_idx = getattr(self.store, "work_orders_by_dma", None)
+        all_wos = w_idx.get(dma_id, []) if w_idx else [w for w in self.store.work_orders.values() if w.get("dma_id") == dma_id]
+        open_wos = [w for w in all_wos if w.get("status") != "closed"]
 
         max_wo_age = 0
         wo_ids: List[str] = []
@@ -174,7 +187,6 @@ class IntelligencePipeline:
         wo_score = min(0.5, (max_wo_age / 20.0) * 0.4 + (len(open_wos) * 0.1))
         score = round(min(1.0, p_score + wo_score), 3)
 
-        all_wos = [w for w in self.store.work_orders.values() if w.get("dma_id") == dma_id]
         return {
             "score": score,
             "feed_status": feed.get("status", "live"),
@@ -196,7 +208,7 @@ class IntelligencePipeline:
                     "sensor_id": e.get("sensor_id"),
                     "feed_status": e.get("feed_status"),
                 }
-                for e in p_events
+                for e in p_events[-6:]
             ],
             "work_orders": [
                 {
@@ -211,7 +223,7 @@ class IntelligencePipeline:
                     "resolution_code": w.get("resolution_code"),
                     "notes": w.get("notes"),
                 }
-                for w in all_wos
+                for w in all_wos[-6:]
             ],
             "evidence": f"{len(p_events)} pressure event(s); {len(open_wos)} open WO(s) (oldest {max_wo_age}d); feed={feed.get('status','live')}",
         }
@@ -220,12 +232,18 @@ class IntelligencePipeline:
     # ROLE 3: Citizen Report NLP, Gazetteer Mapping & Deduplication
     # ------------------------------------------------------------------
     def role_citizen_reports(self) -> Dict[str, Dict[str, Any]]:
+        cur_ver = getattr(self.store, "reports_version", -1)
+        if cur_ver >= 0 and self._reports_cache_ver == cur_ver and self._reports_cache:
+            return self._reports_cache
+
         reports = self.store.citizen_reports
         mapped: Dict[str, List[Dict[str, Any]]] = {d: [] for d in self.store.dma_master}
+        mapped_rows: List[Tuple[Dict[str, Any], Optional[str], bool]] = []
         ambiguous_count = 0
 
         for r in reports:
             dma_id, ambiguous = self._map_report_to_dma(r)
+            mapped_rows.append((r, dma_id, ambiguous))
             if ambiguous:
                 ambiguous_count += 1
                 continue
@@ -250,6 +268,9 @@ class IntelligencePipeline:
                 "evidence": f"{raw_n} report(s) ({uniq_n} unique after NLP dedup, {int(dup_ratio * 100)}% duplicate/viral); suspected, needs verification",
             }
         results["_meta"] = {"ambiguous_count": ambiguous_count}  # type: ignore[assignment]
+        self._reports_mapped_rows = mapped_rows
+        self._reports_cache = results
+        self._reports_cache_ver = cur_ver
         return results
 
     def _map_report_to_dma(self, r: Dict[str, Any]) -> Tuple[Optional[str], bool]:
@@ -303,14 +324,17 @@ class IntelligencePipeline:
     # ROLE 4: Impact & Operational Constraint Ranker
     # ------------------------------------------------------------------
     def role_impact_constraints(self, dma_id: str) -> Dict[str, Any]:
-        sites = [s for s in self.store.critical_sites if s.get("dma_id") == dma_id]
+        s_idx = getattr(self.store, "sites_by_dma", None)
+        sites = s_idx.get(dma_id, []) if s_idx else [s for s in self.store.critical_sites if s.get("dma_id") == dma_id]
         avail_crews = [c for c in self.store.crews if str(c.get("status", c.get("availability", ""))).lower() == "available"]
         site_bonus = min(0.4, len(sites) * 0.2)
         site_names = [f"{s.get('site_type','site')} ({s.get('name', s.get('site_id'))})" for s in sites]
 
         # SLA pressure from open work orders
         sla_urgent = 0
-        for w in self.store.work_orders.values():
+        w_idx = getattr(self.store, "work_orders_by_dma", None)
+        dma_wos = w_idx.get(dma_id, []) if w_idx else self.store.work_orders.values()
+        for w in dma_wos:
             if w.get("dma_id") == dma_id and w.get("status") != "closed":
                 try:
                     if float(w.get("sla_hours_remaining") or 9999) < 24:
@@ -344,8 +368,21 @@ class IntelligencePipeline:
     def run_fusion(self) -> List[Dict[str, Any]]:
         if "fusion" in self.disabled_roles:
             return self.deterministic_fallback_rank()
+        key = (
+            getattr(self.store, "data_version", -1),
+            len(self.store.dma_metrics),
+            len(self.store.citizen_reports),
+            len(self.store.pressure_events),
+            len(self.store.work_orders),
+            tuple(sorted(self.disabled_roles)),
+        )
+        if self._fusion_cache_key == key and self._fusion_cache:
+            return [dict(item) for item in self._fusion_cache]
         try:
-            return self._run_fusion_inner()
+            ranked = self._run_fusion_inner()
+            self._fusion_cache_key = key
+            self._fusion_cache = ranked
+            return [dict(item) for item in ranked]
         except Exception:  # noqa: BLE001 - never let the queue die
             logger.exception("Fusion failed; returning deterministic fallback ranking")
             return self.deterministic_fallback_rank()
@@ -538,10 +575,12 @@ class IntelligencePipeline:
 
     # ------------------------------------------------------------------
     def _last_flags(self, dma_id: str) -> List[str]:
-        rows = [r for r in self.store.dma_metrics if r["dma_id"] == dma_id]
+        rows = getattr(self.store, "metrics_by_dma", {}).get(dma_id)
+        if rows is None:
+            rows = sorted((r for r in self.store.dma_metrics if r["dma_id"] == dma_id), key=lambda x: x["ts"])
         if not rows:
             return []
-        return sorted(rows, key=lambda x: x["ts"])[-1].get("data_quality_flags", [])
+        return rows[-1].get("data_quality_flags", [])
 
     @staticmethod
     def _role_stub(name: str, evidence: str = "Role offline; fused remaining roles") -> Dict[str, Any]:

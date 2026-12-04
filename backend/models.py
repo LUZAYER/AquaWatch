@@ -247,6 +247,9 @@ class CaseDatabase:
         self.SessionLocal = sessionmaker(bind=self.engine, expire_on_commit=False, future=True)
         _Base.metadata.create_all(self.engine)
         self._lock = __import__("threading").RLock()
+        self.version: int = 0
+        self._bulk_cache: Optional[Dict[str, Dict[str, Any]]] = None
+        self._bulk_keys: Optional[set[str]] = None
 
     # -- helpers -------------------------------------------------------
     def _session(self) -> Session:
@@ -262,6 +265,8 @@ class CaseDatabase:
                     s.add(CaseORM(case_id=case_id, dma_id=dma_id, status="open",
                                   owner=owner, created_at=now, updated_at=now))
                     s.commit()
+                    self.version += 1
+                    self._bulk_cache = None
             return self.get_case(case_id)  # type: ignore[return-value]
 
     def get_case(self, case_id: str) -> Optional[Dict[str, Any]]:
@@ -275,11 +280,44 @@ class CaseDatabase:
                          .order_by(CaseAuditORM.id.asc()).all())
                 return _case_to_dict(row, audit)
 
+    def ensure_cases_bulk(self, pairs: List[tuple[str, str]], owner: str = "unassigned") -> Dict[str, Dict[str, Any]]:
+        """Ensure all (case_id, dma_id) pairs exist and return {case_id: case_dict} in bulk."""
+        with self._lock:
+            pair_keys = {cid for cid, _ in pairs}
+            if self._bulk_cache is not None and self._bulk_keys is not None and pair_keys.issubset(self._bulk_keys):
+                return self._bulk_cache
+            with self._session() as s:
+                existing = {r.case_id: r for r in s.query(CaseORM).all()}
+                now = _utcnow_iso()
+                added = False
+                for cid, dma_id in pairs:
+                    if cid not in existing:
+                        row = CaseORM(case_id=cid, dma_id=dma_id, status="open",
+                                      owner=owner, created_at=now, updated_at=now)
+                        s.add(row)
+                        existing[cid] = row
+                        added = True
+                if added:
+                    s.commit()
+                    self.version += 1
+                audits = s.query(CaseAuditORM).order_by(CaseAuditORM.id.asc()).all()
+                by_cid: Dict[str, List[CaseAuditORM]] = {}
+                for a in audits:
+                    by_cid.setdefault(a.case_id, []).append(a)
+                res = {cid: _case_to_dict(row, by_cid.get(cid, [])) for cid, row in existing.items()}
+                self._bulk_cache = res
+                self._bulk_keys = set(existing.keys())
+                return res
+
     def all_cases(self) -> List[Dict[str, Any]]:
         with self._lock:
             with self._session() as s:
-                ids = [r.case_id for r in s.query(CaseORM).order_by(CaseORM.case_id.asc()).all()]
-            return [c for c in (self.get_case(cid) for cid in ids) if c is not None]
+                rows = s.query(CaseORM).order_by(CaseORM.case_id.asc()).all()
+                audits = s.query(CaseAuditORM).order_by(CaseAuditORM.id.asc()).all()
+                by_cid: Dict[str, List[CaseAuditORM]] = {}
+                for a in audits:
+                    by_cid.setdefault(a.case_id, []).append(a)
+                return [_case_to_dict(r, by_cid.get(r.case_id, [])) for r in rows]
 
     def transition(self, case_id: str, action: str, owner: str, notes: str = "",
                    resolution_code: Optional[str] = None) -> Dict[str, Any]:
@@ -298,6 +336,8 @@ class CaseDatabase:
                 s.add(CaseAuditORM(case_id=case_id, ts=now, action=action, status=new_status,
                                    owner=owner, notes=notes or "", resolution_code=resolution_code))
                 s.commit()
+                self.version += 1
+                self._bulk_cache = None
             return self.get_case(case_id)  # type: ignore[return-value]
 
     def reset(self) -> None:
@@ -306,6 +346,9 @@ class CaseDatabase:
                 s.query(CaseAuditORM).delete()
                 s.query(CaseORM).delete()
                 s.commit()
+                self.version += 1
+                self._bulk_cache = None
+                self._bulk_keys = None
 
     def export_audit(self) -> Dict[str, Any]:
         return {"exported_at": _utcnow_iso(), "cases": self.all_cases()}

@@ -1,0 +1,151 @@
+site_id,name,site_type,dma_id,lat,lon
+SITE-200,Banani Road 11 Clinic #1,clinic,DMA-BAN-001,23.79212,90.40401
+SITE-201,Banani Chairman Bari Hospital #1,hospital,DMA-BAN-004,23.78571,90.40167
+SITE-202,Gulshan-1 Circle School #1,school,DMA-GUL-002,23.78013,90.41960
+SITE-203,Gulshan-2 West Clinic #1,clinic,DMA-GUL-008,23.79356,90.41260
+SITE-204,Bashundhara Block C Hospital #1,hospital,DMA-BSH-003,23.81365,90.43169
+SITE-205,Bashundhara Block G School #1,school,DMA-BSH-009,23.81861,90.44326
+SITE-206,Baridhara Diplomatic Clinic #1,clinic,DMA-BAR-006,23.80274,90.42313
+SITE-207,Baridhara J-Block Hospital #1,hospital,DMA-BAR-010,23.80631,90.42749
+SITE-208,Badda Link Road School #1,school,DMA-BDR-004,23.77848,90.42832
+SITE-209,Middle Badda Bazaar Clinic #1,clinic,DMA-BDR-015,23.77515,90.42508
+SITE-210,Rampura TV Gate Hospital #1,hospital,DMA-RMP-002,23.76064,90.41912
+SITE-211,Banasree Block D School #1,school,DMA-RMP-013,23.76609,90.43231
+SITE-212,Khilgaon Taltola Clinic #1,clinic,DMA-KHL-005,23.75335,90.42508
+SITE-213,Malibagh Railgate Hospital #1,hospital,DMA-KHL-018,23.74976,90.41182
+SITE-214,Moghbazar Wireless School #1,school,DMA-MGB-006,23.74649,90.40515
+SITE-215,Eskaton Garden Clinic #1,clinic,DMA-MGB-011,23.74714,90.39776
+SITE-216,Farmgate Indira Rd Hospital #1,hospital,DMA-FRM-003,23.75678,90.38634
+SITE-217,Tejgaon Industrial School #1,school,DMA-FRM-016,23.76657,90.39650
+SITE-218,Kawran Bazar East Clinic #1,clinic,DMA-KWR-007,23.75011,90.39182
+SITE-219,Shahbagh More Hospital #1,hospital,DMA-SHB-001,23.74126,90.39614
+SITE-220,Dhanmondi Satmasjid School #1,school,DMA-DHN-009,23.74313,90.37148
+SITE-221,Jigatola Bus Stand Clinic #1,clinic,DMA-DHN-014,23.74168,90.36993
+SITE-222,Kalabagan Lake Circus Hospital #1,hospital,DMA-KLB-005,23.74967,90.38321
+SITE-223,Mohammadpur Town Hall School #1,school,DMA-MDP-004,23.76208,90.36197
+SITE-224,Adabor Ring Road Clinic #1,clinic,DMA-MDP-012,23.76954,90.35892
+SITE-225,Shyamoli Square Hospital #1,hospital,DMA-SYL-008,23.77385,90.36609
+SITE-226,Kallyanpur Main Rd School #1,school,DMA-KLP-002,23.77840,90.36156
+SITE-227,Mirpur-1 Zoo Road Clinic #1,clinic,DMA-MRZ-006,23.79814,90.35166
+SITE-228,Mirpur-2 Stadium Hospital #1,hospital,DMA-MRZ-014,23.80331,90.35927
+SITE-229,Kazipara Metro School #1,school,DMA-MRZ-021,23.80118,90.37362
+SITE-230,Shewrapara West Clinic #1,clinic,DMA-SHW-003,23.79292,90.37373
+SITE-231,Kafrul Taltola Hospital #1,hospital,DMA-KFR-009,23.78800,90.38232
+SITE-232,Uttara Sector 3 School #1,school,DMA-UTT-004,23.86338,90.39883
+SITE-233,Uttara Sector 11 Clinic #1,clinic,DMA-UTT-016,23.87515,90.38794
+SITE-234,Uttara Diabari Hospital #1,hospital,DMA-UTT-022,23.87917,90.36664
+SITE-235,Dakshinkhan Bazar School #1,school,DMA-DKN-005,23.85379,90.41912
+SITE-236,Khilkhet Nikunja 2 Clinic #1,clinic,DMA-KHL-025,23.82894,90.41899
+SITE-237,Jatrabari Shanir Akhra Hospital #1,hospital,DMA-JTR-010,23.70264,90.45177
+SITE-238,Demra Staff Quarter School #1,school,DMA-JTR-018,23.72090,90.48339
+SITE-239,Sayedabad Terminal Clinic #1,clinic,DMA-SYD-007,23.72026,90.42922
+SITE-240,Lalbagh Fort Area Hospital #1,hospital,DMA-LBG-004,23.71940,90.39037
+SITE-241,Chawkbazar Urdu Rd School #1,school,DMA-CHW-008,23.71464,90.39815
+SITE-242,Banani Road 11 Clinic #2,clinic,DMA-BAN-001,23.79258,90.40835
+SITE-243,Banani Chairman Bari Hospital #2,hospital,DMA-BAN-004,23.79024,90.39892
+SITE-244,Gulshan-1 Circle School #2,school,DMA-GUL-002,23.78237,90.41675
+SITE-245,Gulshan-2 West Clinic #2,clinic,DMA-GUL-008,23.79690,90.41516
+SITE-246,Bashundhara Block C Hospital #2,hospital,DMA-BSH-003,23.81684,90.43310
+SITE-247,Bashundhara Block G School #2,school,DMA-BSH-009,23.82350,90.44281
+SITE-248,Baridhara Diplomatic Clinic #2,clinic,DMA-BAR-006,23.80106,90.42032
+SITE-249,Baridhara J-Block Hospital #2,hospital,DMA-BAR-010,23.80625,90.42697
+SITE-250,Badda Link Road School #2,school,DMA-BDR-004,23.78082,90.42758
+SITE-251,Middle Badda Bazaar Clinic #2,clinic,DMA-BDR-015,23.77440,90.42770
+SITE-252,Rampura TV Gate Hospital #2,hospital,DMA-RMP-002,23.75999,90.42007
+SITE-253,Banasree Block D School #2,school,DMA-RMP-013,23.76477,90.43211
+SITE-254,Khilgaon Taltola Clinic #2,clinic,DMA-KHL-005,23.75073,90.42759
+SITE-255,Malibagh Railgate Hospital #2,hospital,DMA-KHL-018,23.74728,90.41405
+SITE-256,Moghbazar Wireless School #2,school,DMA-MGB-006,23.74864,90.40351
+SITE-257,Eskaton Garden Clinic #2,clinic,DMA-MGB-011,23.74413,90.39560
+SITE-258,Farmgate Indira Rd Hospital #2,hospital,DMA-FRM-003,23.75876,90.38760
+SITE-259,Tejgaon Industrial School #2,school,DMA-FRM-016,23.76231,90.40134
+SITE-260,Kawran Bazar East Clinic #2,clinic,DMA-KWR-007,23.75033,90.39123
+SITE-261,Shahbagh More Hospital #2,hospital,DMA-SHB-001,23.73683,90.39336
+SITE-262,Dhanmondi Satmasjid School #2,school,DMA-DHN-009,23.74460,90.37294
+SITE-263,Jigatola Bus Stand Clinic #2,clinic,DMA-DHN-014,23.74026,90.37209
+SITE-264,Kalabagan Lake Circus Hospital #2,hospital,DMA-KLB-005,23.74546,90.37900
+SITE-265,Mohammadpur Town Hall School #2,school,DMA-MDP-004,23.76593,90.36151
+SITE-266,Adabor Ring Road Clinic #2,clinic,DMA-MDP-012,23.77083,90.35711
+SITE-267,Shyamoli Square Hospital #2,hospital,DMA-SYL-008,23.77588,90.36460
+SITE-268,Kallyanpur Main Rd School #2,school,DMA-KLP-002,23.77686,90.35763
+SITE-269,Mirpur-1 Zoo Road Clinic #2,clinic,DMA-MRZ-006,23.79478,90.35531
+SITE-270,Mirpur-2 Stadium Hospital #2,hospital,DMA-MRZ-014,23.80355,90.36111
+SITE-271,Kazipara Metro School #2,school,DMA-MRZ-021,23.79724,90.37433
+SITE-272,Shewrapara West Clinic #2,clinic,DMA-SHW-003,23.78980,90.37547
+SITE-273,Kafrul Taltola Hospital #2,hospital,DMA-KFR-009,23.78602,90.38202
+SITE-274,Uttara Sector 3 School #2,school,DMA-UTT-004,23.86348,90.39474
+SITE-275,Uttara Sector 11 Clinic #2,clinic,DMA-UTT-016,23.87455,90.38902
+SITE-276,Uttara Diabari Hospital #2,hospital,DMA-UTT-022,23.87732,90.36542
+SITE-277,Dakshinkhan Bazar School #2,school,DMA-DKN-005,23.85210,90.42231
+SITE-278,Khilkhet Nikunja 2 Clinic #2,clinic,DMA-KHL-025,23.82768,90.41714
+SITE-279,Jatrabari Shanir Akhra Hospital #2,hospital,DMA-JTR-010,23.70290,90.45437
+SITE-280,Demra Staff Quarter School #2,school,DMA-JTR-018,23.71890,90.48149
+SITE-281,Sayedabad Terminal Clinic #2,clinic,DMA-SYD-007,23.71687,90.42973
+SITE-282,Lalbagh Fort Area Hospital #2,hospital,DMA-LBG-004,23.71716,90.38810
+SITE-283,Chawkbazar Urdu Rd School #2,school,DMA-CHW-008,23.71270,90.39643
+SITE-284,Banani Road 11 Clinic #3,clinic,DMA-BAN-001,23.79469,90.40740
+SITE-285,Banani Chairman Bari Hospital #3,hospital,DMA-BAN-004,23.78985,90.39893
+SITE-286,Gulshan-1 Circle School #3,school,DMA-GUL-002,23.78211,90.41898
+SITE-287,Gulshan-2 West Clinic #3,clinic,DMA-GUL-008,23.79745,90.41673
+SITE-288,Bashundhara Block C Hospital #3,hospital,DMA-BSH-003,23.81303,90.42906
+SITE-289,Bashundhara Block G School #3,school,DMA-BSH-009,23.82298,90.44278
+SITE-290,Baridhara Diplomatic Clinic #3,clinic,DMA-BAR-006,23.80326,90.41983
+SITE-291,Baridhara J-Block Hospital #3,hospital,DMA-BAR-010,23.80551,90.42844
+SITE-292,Badda Link Road School #3,school,DMA-BDR-004,23.77849,90.42850
+SITE-293,Middle Badda Bazaar Clinic #3,clinic,DMA-BDR-015,23.77595,90.42509
+SITE-294,Rampura TV Gate Hospital #3,hospital,DMA-RMP-002,23.76297,90.42237
+SITE-295,Banasree Block D School #3,school,DMA-RMP-013,23.76497,90.43451
+SITE-296,Khilgaon Taltola Clinic #3,clinic,DMA-KHL-005,23.74921,90.42650
+SITE-297,Malibagh Railgate Hospital #3,hospital,DMA-KHL-018,23.74833,90.41326
+SITE-298,Moghbazar Wireless School #3,school,DMA-MGB-006,23.74944,90.40156
+SITE-299,Eskaton Garden Clinic #3,clinic,DMA-MGB-011,23.74221,90.39773
+SITE-300,Farmgate Indira Rd Hospital #3,hospital,DMA-FRM-003,23.75786,90.39122
+SITE-301,Tejgaon Industrial School #3,school,DMA-FRM-016,23.76215,90.39834
+SITE-302,Kawran Bazar East Clinic #3,clinic,DMA-KWR-007,23.75065,90.39401
+SITE-303,Shahbagh More Hospital #3,hospital,DMA-SHB-001,23.73670,90.39315
+SITE-304,Dhanmondi Satmasjid School #3,school,DMA-DHN-009,23.74333,90.37566
+SITE-305,Jigatola Bus Stand Clinic #3,clinic,DMA-DHN-014,23.73746,90.37151
+SITE-306,Kalabagan Lake Circus Hospital #3,hospital,DMA-KLB-005,23.74621,90.37918
+SITE-307,Mohammadpur Town Hall School #3,school,DMA-MDP-004,23.76591,90.36069
+SITE-308,Adabor Ring Road Clinic #3,clinic,DMA-MDP-012,23.77071,90.36107
+SITE-309,Shyamoli Square Hospital #3,hospital,DMA-SYL-008,23.77744,90.36794
+SITE-310,Kallyanpur Main Rd School #3,school,DMA-KLP-002,23.78072,90.36109
+SITE-311,Mirpur-1 Zoo Road Clinic #3,clinic,DMA-MRZ-006,23.79421,90.35314
+SITE-312,Mirpur-2 Stadium Hospital #3,hospital,DMA-MRZ-014,23.80469,90.36350
+SITE-313,Kazipara Metro School #3,school,DMA-MRZ-021,23.79687,90.37244
+SITE-314,Shewrapara West Clinic #3,clinic,DMA-SHW-003,23.79350,90.37695
+SITE-315,Kafrul Taltola Hospital #3,hospital,DMA-KFR-009,23.78577,90.38178
+SITE-316,Uttara Sector 3 School #3,school,DMA-UTT-004,23.86711,90.39876
+SITE-317,Uttara Sector 11 Clinic #3,clinic,DMA-UTT-016,23.87575,90.38703
+SITE-318,Uttara Diabari Hospital #3,hospital,DMA-UTT-022,23.88045,90.36333
+SITE-319,Dakshinkhan Bazar School #3,school,DMA-DKN-005,23.85683,90.41910
+SITE-320,Khilkhet Nikunja 2 Clinic #3,clinic,DMA-KHL-025,23.83174,90.41814
+SITE-321,Jatrabari Shanir Akhra Hospital #3,hospital,DMA-JTR-010,23.70386,90.45171
+SITE-322,Demra Staff Quarter School #3,school,DMA-JTR-018,23.72121,90.48283
+SITE-323,Sayedabad Terminal Clinic #3,clinic,DMA-SYD-007,23.71829,90.42714
+SITE-324,Lalbagh Fort Area Hospital #3,hospital,DMA-LBG-004,23.71791,90.38996
+SITE-325,Chawkbazar Urdu Rd School #3,school,DMA-CHW-008,23.71420,90.39731
+SITE-326,Banani Road 11 Clinic #4,clinic,DMA-BAN-001,23.79459,90.40783
+SITE-327,Banani Chairman Bari Hospital #4,hospital,DMA-BAN-004,23.78808,90.40188
+SITE-328,Gulshan-1 Circle School #4,school,DMA-GUL-002,23.77928,90.41403
+SITE-329,Gulshan-2 West Clinic #4,clinic,DMA-GUL-008,23.79742,90.41437
+SITE-330,Bashundhara Block C Hospital #4,hospital,DMA-BSH-003,23.81742,90.43002
+SITE-331,Bashundhara Block G School #4,school,DMA-BSH-009,23.82402,90.44053
+SITE-332,Baridhara Diplomatic Clinic #4,clinic,DMA-BAR-006,23.80400,90.41945
+SITE-333,Baridhara J-Block Hospital #4,hospital,DMA-BAR-010,23.80532,90.42581
+SITE-334,Badda Link Road School #4,school,DMA-BDR-004,23.77816,90.42640
+SITE-335,Middle Badda Bazaar Clinic #4,clinic,DMA-BDR-015,23.77282,90.42333
+SITE-336,Rampura TV Gate Hospital #4,hospital,DMA-RMP-002,23.76104,90.42328
+SITE-337,Banasree Block D School #4,school,DMA-RMP-013,23.76481,90.43427
+SITE-338,Khilgaon Taltola Clinic #4,clinic,DMA-KHL-005,23.75081,90.42437
+SITE-339,Malibagh Railgate Hospital #4,hospital,DMA-KHL-018,23.75004,90.41495
+SITE-340,Moghbazar Wireless School #4,school,DMA-MGB-006,23.74851,90.40253
+SITE-341,Eskaton Garden Clinic #4,clinic,DMA-MGB-011,23.74486,90.39852
+SITE-342,Farmgate Indira Rd Hospital #4,hospital,DMA-FRM-003,23.75944,90.39041
+SITE-343,Tejgaon Industrial School #4,school,DMA-FRM-016,23.76697,90.40192
+SITE-344,Kawran Bazar East Clinic #4,clinic,DMA-KWR-007,23.75260,90.39595
+SITE-345,Shahbagh More Hospital #4,hospital,DMA-SHB-001,23.73681,90.39798
+SITE-346,Dhanmondi Satmasjid School #4,school,DMA-DHN-009,23.74192,90.37370
+SITE-347,Jigatola Bus Stand Clinic #4,clinic,DMA-DHN-014,23.73645,90.37285
+SITE-348,Kalabagan Lake Circus Hospital #4,hospital,DMA-KLB-005,23.74696,90.37991
+SITE-349,Mohammadpur Town Hall School #4,school,DMA-MDP-004,23.76503,90.36145
