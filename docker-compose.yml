@@ -1,0 +1,27 @@
+services:
+  aquapulse:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - AQUAPULSE_DATA_PACK=/app/data/Data_Pack
+      - AQUAPULSE_DB_URL=sqlite:////app/state/aquapulse_cases.db
+      - AQUAPULSE_AUTH_DB=/app/state/aquapulse_auth.db
+      - AQUAPULSE_SECRET_KEY=${AQUAPULSE_SECRET_KEY:-}
+      - AQUAPULSE_TOKEN_TTL=${AQUAPULSE_TOKEN_TTL:-3600}
+      - AQUAPULSE_ADMIN_USER=${AQUAPULSE_ADMIN_USER:-}
+      - AQUAPULSE_ADMIN_PASSWORD=${AQUAPULSE_ADMIN_PASSWORD:-}
+      - AQUAPULSE_PUBLIC_QUEUE=${AQUAPULSE_PUBLIC_QUEUE:-0}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY:-}
+    volumes:
+      - aquapulse-state:/app/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  aquapulse-state:

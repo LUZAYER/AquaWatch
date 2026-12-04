@@ -1,0 +1,41 @@
+version: "1.0.0"
+weights:
+  loss: 0.35
+  stress: 0.20
+  reports: 0.15
+  impact: 0.30
+temporal:
+  z_floor: 2.0
+  z_scale: 3.0
+  cusum_k: 0.5
+  cusum_h: 4.0
+  baseline_days: 28
+  generated_baseline_cap: 0.75
+hydraulic:
+  sev: {high: 1.0, medium: 0.6, low: 0.3}
+  ongoing_bonus: 0.15
+  half_life_h: 24.0
+  age_sat_days: 14.0
+  sla_urgent_h: 24.0
+  stale_mult: 0.5
+citizen:
+  channel_w: {call_center: 1.0, ward_booth: 1.0, app: 0.8, social: 0.4}
+  dedup_cos: 0.8
+  dedup_min: 60
+  xlang_min: 10
+  nearest_km: 1.5
+impact:
+  site_w: {hospital: 1.0, clinic: 0.8, school: 0.6, other: 0.3}
+  near_m: 400.0
+  near_bonus: 0.2
+  mix: {pop: 0.35, site: 0.35, nrw: 0.30}
+fusion:
+  base_conf: {0: 0.20, 1: 0.45, 2: 0.70, 3: 0.85}
+  caps: {reports_only: 0.35, stale: 0.60, offline: 0.40, short_baseline: 0.75}
+  conflict_mult: 0.7
+  role_down_mult: 0.85
+  labels: {high: 0.70, medium: 0.45}
+  review_below: 0.50
+  artifact_loss_mult: 0.1
+crew:
+  zone_tiebreak: true

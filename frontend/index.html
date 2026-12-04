@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaWatch — Water Loss Command</title>
+  <script src="vendor/react.min.js"></script>
+  <script src="vendor/react-dom.min.js"></script>
+  <script src="vendor/babel.min.js"></script>
+  <style>
+    :root{
+      --bg:#f3f5f4; --surface:#ffffff; --surface2:#f7f8f8; --ink:#111827; --muted:#5f6b76;
+      --line:#dde3e1; --line2:#c8d0cd; --shadow:0 1px 2px rgba(17,24,39,.04);
+      --ok:#1b7f3a; --ok-bg:#e8f5ec; --warn:#b45309; --warn-bg:#fff3d6; --risk:#b91c1c; --risk-bg:#fde8e8;
+      --accent:#111827; --radius:10px;
+      font-synthesis:none;
+    }
+    [data-theme="dark"]{
+      --bg:#0f1418; --surface:#151c22; --surface2:#1b242c; --ink:#e5edf3; --muted:#9fb0bd;
+      --line:#2a3640; --line2:#3a4a57; --shadow:none;
+      --ok:#4ade80; --ok-bg:#16301d; --warn:#fbbf24; --warn-bg:#3a2d0a; --risk:#f87171; --risk-bg:#3a1515; --accent:#e5edf3;
+    }
+    *{box-sizing:border-box}
+    html,body,#root{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;min-height:36px}
+    button:hover{background:var(--surface2)}
+    button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+    button.primary:hover{filter:brightness(.92)}
+    button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    input,select,textarea{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:36px}
+    textarea{min-height:72px;resize:vertical}
+    a{color:inherit}
+    .muted{color:var(--muted)} .small{font-size:12px} .num{font-variant-numeric:tabular-nums}
+    .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+    @media(max-width:980px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:20}}
+    .sidebar{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:10px}
+    .brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px;border-bottom:1px solid var(--line)}
+    .logo{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;background:var(--surface2)}
+    .brand h1{font-size:28px;line-height:1;margin:0;font-weight:650;letter-spacing:-.02em}
+    .nav{display:grid;gap:4px}
+    .nav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;border:none;background:transparent;padding:10px 10px;border-radius:8px;color:var(--muted)}
+    .nav button.active{background:var(--surface2);color:var(--ink);font-weight:600}
+    .nav .n{width:22px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .sidefoot{margin-top:auto;padding:12px 8px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    .main{min-width:0}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+    .crumb{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+    .topright{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);white-space:nowrap}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+    .dot.warn{background:var(--warn)} .dot.risk{background:var(--risk)}
+    .content{padding:18px 20px;display:grid;gap:14px}
+    .pagehead{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap}
+    .pagehead h2{margin:0;font-size:28px;line-height:1.1;font-weight:650;letter-spacing:-.02em}
+    .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+    @media(max-width:640px){.strip{grid-template-columns:1fr}}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .stat{padding:16px}.stat .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.stat .value{font-size:32px;font-weight:650;margin-top:8px;font-variant-numeric:tabular-nums}
+    .panel{padding:16px}
+    .panel h3{margin:0 0 12px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .queue-layout{display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:14px;align-items:start}
+    @media(max-width:1200px){.queue-layout{grid-template-columns:1fr}}
+    .queue-list{display:grid;gap:10px}
+    .qitem{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+    .qitem.selected{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+    .qtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+    .qtitle{font-size:16px;font-weight:650}.qsub{color:var(--muted);font-size:12px;margin-top:2px}
+    .score{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .chip{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted)}
+    .chip.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+    .chip.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+    .chip.risk{color:var(--risk);background:var(--risk-bg);border-color:transparent}
+    .factors{display:grid;gap:8px;margin-top:10px}
+    .factor{display:grid;grid-template-columns:82px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+    .bar{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+    .bar > i{display:block;height:100%;background:var(--ink)}
+    .detail{padding:18px;display:grid;gap:14px}
+    .detail-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+    .detail-head h2{margin:0;font-size:28px;font-weight:650;letter-spacing:-.02em}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line2);background:var(--surface2)}
+    .badge.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+    .badge.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+    .badge.risk{color:var(--risk);background:var(--risk-bg);border-color:transparent}
+    .section{padding-top:2px}.section h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    @media(max-width:900px){.kv{grid-template-columns:repeat(2,1fr)}}
+    .kv .box{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
+    .kv .k{font-size:11px;color:var(--muted);text-transform:uppercase}.kv .v{font-size:18px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+    .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(max-width:800px){.roles{grid-template-columns:1fr}}
+    .role{padding:12px;border:1px solid var(--line);border-radius:8px}.role .rt{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+    .evidence li,.alts li{margin:6px 0;color:var(--ink)}
+    .caveat{padding:12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);border:1px solid transparent}
+    .human{padding:12px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    table{width:100%;border-collapse:collapse} th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}
+    th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+    .map{height:520px;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+    .stage3d{perspective:1200px;min-height:520px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);display:flex;align-items:flex-end;gap:10px;padding:52px 18px 40px;overflow:hidden}
+    .bar3d{position:relative;flex:1;min-width:64px;background:var(--ink);transform-style:preserve-3d;transform:rotateY(-16deg) rotateX(4deg);border-radius:4px 4px 0 0}
+    .bar3d.ok{background:var(--ok)} .bar3d.warn{background:var(--warn)} .bar3d.risk{background:var(--risk)}
+    .bar3d::after{content:"";position:absolute;left:100%;top:0;width:14px;height:100%;background:var(--line2);transform-origin:left;transform:skewY(-45deg)}
+    .bar3d::before{content:"";position:absolute;left:0;top:-10px;width:100%;height:10px;background:var(--line2);transform-origin:bottom;transform:skewX(-45deg)}
+    .bar3d-label{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+    .login{min-height:100vh;display:grid;place-items:center;padding:24px}
+    .login-card{width:min(460px,100%);padding:24px}
+    .login-card h1{margin:0 0 4px;font-size:34px}.stack{display:grid;gap:10px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .banner{padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--warn-bg);color:#7c4a03}
+    [data-theme="dark"] .banner{color:var(--warn)}
+    .toast{position:fixed;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:999;max-width:360px}
+    .modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.35);display:grid;place-items:center;z-index:50;padding:16px}
+    .modal{width:min(560px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+    button.warn{color:var(--warn);border-color:var(--line2);background:var(--warn-bg)}
+    button.link{border:none;background:transparent;color:var(--muted);padding:4px 6px;min-height:auto;text-decoration:underline}
+    .skeleton{height:14px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+    .qitem{padding:calc(14px * var(--row-scale,1))}
+    td,th{padding:calc(10px * var(--row-scale,1)) 8px}
+    .role{padding:calc(12px * var(--row-scale,1))}
+    .role-status{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:6px}
+    .role-status i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+    .role-status i.warn{background:var(--warn)} .role-status i.risk{background:var(--risk)}
+    .scenario-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+    .scenario-bar .active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+    .frozen{color:var(--warn);font-weight:600}
+    .metrics-strip{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+    .metric b{color:var(--ink);font-variant-numeric:tabular-nums}
+    .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(max-width:760px){.admin-grid{grid-template-columns:1fr}}
+    .copy-note{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+    .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:10px}
+    .errorbar{padding:12px 14px;border:1px solid #f0c4c4;background:#fdf1f1;color:#8a1c1c;border-radius:8px}
+    [data-theme="dark"] .errorbar{background:#2a1414;border-color:#5a2626;color:#fca5a5}
+    .lang-switch{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+    .lang-switch button{border:none;border-radius:0;min-height:30px;padding:4px 9px;background:transparent}
+    .lang-switch button.on{background:var(--ink);color:var(--bg)}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useMemo,useRef} = React;
+const VIEWS = [
+  {id:'queue', n:'01', label:'Queue'},
+  {id:'map', n:'02', label:'Map'},
+  {id:'cases', n:'03', label:'Cases'},
+  {id:'reports', n:'04', label:'Reports'},
+  {id:'system', n:'05', label:'System'},
+];
+const fmtPct = v => `${(v*100).toFixed(0)}%`;
+const confBand = c => c>=0.75?'HIGH':c>=0.5?'MEDIUM':'LOW';
+const confClass = c => c>=0.75?'ok':c>=0.5?'warn':'risk';
+const safe = v => v==null?'—':v;
+let UI_LANG = 'en';
+const t = (en,bn) => UI_LANG==='bn' ? bn : en;
+const ageLabel = mins => mins==null ? '—' : mins<60 ? `${mins} min` : `${(mins/60).toFixed(1)} h`;
+const roleStatus = r => {
+  if (!r) return {label:'down', cls:'risk'};
+  if (r.feed_status === 'offline') return {label:'offline', cls:'risk'};
+  if (r.feed_status === 'stale' || (r.delay_minutes||0) > 60) return {label:`stale · ${ageLabel(r.delay_minutes)}`, cls:'warn'};
+  if (r.disabled || r.available === false) return {label:'gap', cls:'risk'};
+  return {label:'ok', cls:'ok'};
+};
+
+function api(path, opts={}, token='') {
+  const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(path, {...opts, headers});
+}
+async function apiJson(path, opts={}, token='') {
+  const r = await api(path, opts, token);
+  const t = await r.text();
+  let j=null; try{j=t?JSON.parse(t):null;}catch{j={raw:t};}
+  if(!r.ok) throw Object.assign(new Error(j?.detail || r.statusText || 'Request failed'), {status:r.status, body:j});
+  return j;
+}
+
+function Spark({points=[]}) {
+  if(!points.length) return <div className="muted small">No series</div>;
+  const vals = points.map(p=>Number(p.night_flow_kl_h ?? p.value ?? 0));
+  const min=Math.min(...vals), max=Math.max(...vals), span=max-min||1;
+  const W=320,H=72,P=6;
+  const xy = vals.map((v,i)=>[P+i*(W-P*2)/Math.max(vals.length-1,1), H-P-((v-min)/span)*(H-P*2)]);
+  const d = xy.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  return <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="night flow sparkline">
+    <rect x="0" y="0" width={W} height={H} fill="var(--surface2)" rx="8" />
+    <path d={d} fill="none" stroke="var(--ink)" strokeWidth="2" />
+    {xy.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill="var(--ink)" />)}
+  </svg>;
+}
+
+function FactorBars({item}) {
+  const w = item.weights || item.fusion_weights || {};
+  const rows=[['Loss',item.factors?.loss ?? item.roles?.temporal_nrw?.score ?? 0,w.loss ?? .40],
+              ['Stress',item.factors?.stress ?? item.roles?.hydraulic_stress?.score ?? 0,w.stress ?? .25],
+              ['Reports',item.factors?.reports ?? item.roles?.citizen_reports?.score ?? 0,w.reports ?? .20],
+              ['Impact',item.factors?.impact ?? item.roles?.impact_constraints?.score ?? 0,w.impact ?? .15]];
+  return <div className="factors">{rows.map(([k,v,weight])=>(
+    <div className="factor" key={k}>
+      <span>{k} <span className="num">×{Number(weight).toFixed(2)}</span></span>
+      <div className="bar"><i style={{width:`${Math.max(0,Math.min(100,v*100))}%`}}/></div>
+      <span className="num">{v.toFixed(2)}</span>
+    </div>
+  ))}</div>;
+}
+
+function Login({onAuth, config}) {
+  const [mode,setMode]=useState('login');
+  const [username,setUsername]=useState('');
+  const [password,setPassword]=useState('');
+  const [err,setErr]=useState('');
+  const submit=async(e)=>{e.preventDefault(); setErr(''); try{
+    const path = mode==='login'?'/api/auth/login':'/api/auth/register';
+    const j=await apiJson(path,{method:'POST',body:JSON.stringify({username,password})});
+    onAuth(j);
+  }catch(e){setErr(e.message);}};
+  return <div className="login"><div className="card login-card stack">
+    <div><div className="crumb">Water Loss Command · Dhaka</div><h1>AquaWatch</h1><div className="muted">Decision support for suspected loss. Humans decide. No auto-dispatch.</div></div>
+    {config?.google_maps_enabled ? <div className="pill"><span className="dot ok"></span>Google Maps configured</div> : <div className="pill"><span className="dot warn"></span>Google Maps key missing; offline schematic map</div>}
+    <form className="stack" onSubmit={submit}>
+      <label className="small">Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required/></label>
+      <label className="small">Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'} required/></label>
+      {mode==='register' && <div className="small muted">The first account on a clean deployment becomes admin. Later self-registration is viewer-only; an admin assigns elevated roles.</div>}
+      {err && <div className="banner">{err}</div>}
+      <div className="toolbar"><button className="primary" type="submit">{mode==='login'?'Login':'Register'}</button><button type="button" onClick={()=>setMode(mode==='login'?'register':'login')}>{mode==='login'?'Need account? Register':'Have account? Login'}</button></div>
+    </form>
+    <div className="small muted">Public pages: <a href="/public">public</a> · <a href="/about">about</a> · <a href="/privacy">privacy</a> · <a href="/customize">customize</a></div>
+  </div></div>;
+}
+
+function CasePanel({item, token, onChanged, onRefresh, canAct, config}) {
+  const [owner,setOwner]=useState(item.case?.owner || 'unassigned');
+  const [notes,setNotes]=useState('');
+  const [resolution,setResolution]=useState('');
+  const [busy,setBusy]=useState('');
+  useEffect(()=>{setOwner(item.case?.owner || 'unassigned'); setNotes(''); setResolution('');},[item.case?.case_id, item.case?.status, item.case?.owner]);
+  const act = async(action)=>{
+    if(action==='close' && !resolution){ onChanged('Choose a resolution code before closing', true); return; }
+    setBusy(action);
+    try {
+      await apiJson(`/api/cases/${item.case.case_id}/transition`, {method:'POST', body:JSON.stringify({action, owner, notes, resolution_code: action==='close'?resolution:null})}, token);
+      onChanged(`${action} recorded`);
+      if(onRefresh) onRefresh();
+    } catch(e){ onChanged(e.message, true); } finally { setBusy(''); }
+  };
+  const status=item.case?.status || 'open';
+  const allowed = action => {
+    if(!canAct(action)) return false;
+    if(status==='closed') return false;
+    if(action==='acknowledge') return status==='assigned' || status==='acknowledged';
+    if(action==='assign') return status==='open' || status==='escalated';
+    if(action==='escalate') return status!=='escalated';
+    if(action==='close') return true;
+    return true;
+  };
+  const resolutionCodes = config?.resolution_codes || ['leak_repaired','false_positive','billing_artifact','no_fault_found','duplicate','other'];
+  return <div className="section"><h4>Case workflow</h4>
+    <div className="kv" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}>
+      <div className="box"><div className="k">Case</div><div className="v" style={{fontSize:14}}>{item.case?.case_id}</div></div>
+      <div className="box"><div className="k">Status</div><div className="v" style={{fontSize:16}}>{status}</div></div>
+      <div className="box"><div className="k">Owner</div><div className="v" style={{fontSize:14}}>{item.case?.owner || 'unassigned'}</div></div>
+    </div>
+    <div style={{display:'grid',gap:8,marginTop:10}}>
+      <label className="small">Owner<input value={owner} onChange={e=>setOwner(e.target.value)} /></label>
+      <label className="small">Resolution code (required to close)
+        <select value={resolution} onChange={e=>setResolution(e.target.value)}>
+          <option value="">— choose when closing —</option>
+          {resolutionCodes.map(c=><option key={c} value={c}>{c.replaceAll('_',' ')}</option>)}
+        </select>
+      </label>
+      <label className="small">Audit note<textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Reason / field note / handoff" /></label>
+      <div className="actions">
+        {['assign','acknowledge','escalate','close'].map(a=>(
+          <button key={a} className={a==='close'?'primary':''} disabled={!!busy || !allowed(a)} onClick={()=>act(a)} title={!canAct(a)?`Role cannot ${a}`:''}>{busy===a?'...':a}</button>
+        ))}
+      </div>
+      {!canAct('assign') && !canAct('acknowledge') && <div className="small muted">Read-only role: case actions require coordinator/crew_lead/admin per RBAC.</div>}
+      {canAct('close') && !resolution && <div className="small muted">Close is disabled until a resolution code is chosen. A closed case records the code in the append-only audit.</div>}
+    </div>
+    <div style={{marginTop:10}}>
+      <div className="small muted" style={{marginBottom:6}}>Audit trail (append-only)</div>
+      <div style={{maxHeight:180,overflow:'auto',border:'1px solid var(--line)',borderRadius:8}}>
+        <table><thead><tr><th>When</th><th>Action</th><th>Owner</th><th>Resolution</th><th>Notes</th></tr></thead><tbody>
+          {(item.case?.audit||[]).slice().reverse().map((a,i)=><tr key={i}><td className="mono">{a.ts}</td><td>{a.action}</td><td>{a.owner||'—'}</td><td>{a.resolution_code||'—'}</td><td>{a.notes||''}</td></tr>)}
+        </tbody></table>
+        {!(item.case?.audit||[]).length && <div className="small muted" style={{padding:10}}>No transitions yet. Assign, acknowledge, escalate, or close with a code.</div>}
+      </div>
+    </div>
+  </div>;
+}
+function QueueView({queue, selected, setSelected, token, onChanged, onRefresh, canAct, config}) {
+  const item = selected || queue[0];
+  if(!queue.length) return <div className="empty">No DMAs above threshold. Last compute: {new Date().toISOString()}.</div>;
+  const copyAlert = async () => {
+    try { await navigator.clipboard.writeText(item.bangla_alert || ''); onChanged('Bangla alert copied'); }
+    catch { onChanged('Copy unavailable in this browser', true); }
+  };
+  return <div className="queue-layout">
+    <div className="queue-list">
+      {queue.map(it=>{
+        const hyd = it.roles?.hydraulic_stress || {};
+        const stale = hyd.feed_status && hyd.feed_status !== 'live';
+        return <div key={it.dma_id} className={`qitem ${item?.dma_id===it.dma_id?'selected':''}`} onClick={()=>setSelected(it)}>
+          <div className="qtop">
+            <div>
+              <div className="qtitle">#{it.rank} {it.dma_id}</div>
+              <div className="qsub">{it.dma_name} · {it.pattern?.replaceAll('_',' ')}</div>
+            </div>
+            <div style={{textAlign:'right'}}>
+              <div className="score num">{it.priority_score?.toFixed(2)}</div>
+              <div className={`badge ${confClass(it.confidence)}`}>{confBand(it.confidence)} {it.confidence?.toFixed(2)}</div>
+            </div>
+          </div>
+          <div className="chips">
+            <span className={`chip ${it.case?.status==='closed'?'ok':it.case?.status==='escalated'?'risk':''}`}>{it.case?.status||'open'}</span>
+            {it.review_required && <span className="chip warn">verify first</span>}
+            {stale && <span className="chip warn">frozen {hyd.last_live_at?.slice(11,16)||'—'}Z · {ageLabel(hyd.delay_minutes)}</span>}
+            {it.degraded_mode && <span className="chip warn">degraded</span>}
+            {it.fallback_ranker && <span className="chip risk">fallback · manual review</span>}
+            {it.case?.owner && it.case.owner!=='unassigned' && <span className="chip">{it.case.owner}</span>}
+          </div>
+          <FactorBars item={it}/>
+        </div>;
+      })}
+    </div>
+    {item && <div className="card detail">
+      <div className="detail-head">
+        <div>
+          <div className="muted small">RANK #{item.rank} · {item.case?.case_id || `CASE-${item.dma_id}`}</div>
+          <h2>{item.dma_id} — {item.dma_name}</h2>
+          <div className="muted">{item.pattern?.replaceAll('_',' ')} · suspected loss, needs verification</div>
+        </div>
+        <div style={{display:'grid',gap:6,justifyItems:'end'}}>
+          <div className={`badge ${confClass(item.confidence)}`}>{confBand(item.confidence)} {item.confidence?.toFixed(2)}</div>
+          <div className="small muted">NRW band: {safe(item.nrw_band)}</div>
+          <div className="small muted">{t('As of','হালনাগাদ')} {item.roles?.temporal_nrw?.last_ts || '—'}</div>
+        </div>
+      </div>
+      {(item.degraded_mode || item.review_required) && <div className="caveat"><strong>Caveat:</strong> {item.conflict_note || 'Data quality/freshness affects confidence.'} {item.degraded_reasons?.length?` (${item.degraded_reasons.join(', ')})`:''}</div>}
+      <div className="kv">
+        <div className="box"><div className="k">Night flow Δ</div><div className="v">{safe(item.roles?.temporal_nrw?.nf_pct?.toFixed?.(1))}%</div></div>
+        <div className="box"><div className="k">Apparent loss</div><div className="v">{safe(item.roles?.temporal_nrw?.apparent_loss_kl)}</div></div>
+        <div className="box"><div className="k">Reports raw/uniq</div><div className="v">{safe(item.roles?.citizen_reports?.raw_count)} → {safe(item.roles?.citizen_reports?.unique_count)}</div></div>
+        <div className="box"><div className="k">Pressure feed</div><div className="v" style={{fontSize:16}}>{safe(item.roles?.hydraulic_stress?.feed_status)} · {ageLabel(item.roles?.hydraulic_stress?.delay_minutes)}</div></div>
+      </div>
+      <div className="section"><h4>Why this rank</h4><FactorBars item={item}/><div className="small muted" style={{marginTop:6}}>{t('Policy Fusion weights are visible; they are not learned from ground truth.','পলিসি ফিউশন ওজন দৃশ্যমান; গ্রাউন্ড ট্রুথ থেকে শেখা নয়।')}</div></div>
+      <div className="section"><h4>4 intelligence roles + Policy Fusion</h4><div className="roles">
+        {Object.entries(item.roles||{}).map(([k,r])=>{
+          const st=roleStatus(r);
+          return <div className="role" key={k}>
+            <div className="rt"><span>{k.replaceAll('_',' ')}</span><span className="num">{Number(r.score||0).toFixed(2)}</span></div>
+            <div className="role-status"><i className={st.cls}></i>{st.label}{r.last_ts?` · ${r.last_ts}`:''}{r.last_live_at?` · ${r.last_live_at}`:''}</div>
+            <div className="small muted" style={{marginTop:6}}>{r.evidence}</div>
+          </div>;
+        })}
+        <div className="role">
+          <div className="rt"><span>Policy Fusion</span><span className="num">{item.priority_score?.toFixed(2)}</span></div>
+          <div className="role-status"><i className="ok"></i>combines 4 role verdicts · policy {item.policy_version}</div>
+          <div className="small muted" style={{marginTop:6}}>Fallback: {item.fallback_ranker?'active — manual review on every item':'not needed'}. Disagreement: {item.conflict_note || 'none flagged'}.</div>
+        </div>
+      </div></div>
+      <div className="section"><h4>Evidence (value · source · observed_at)</h4><ul className="evidence">
+        <li><b>Temporal/NRW:</b> {item.roles?.temporal_nrw?.evidence}</li>
+        <li><b>Hydraulic:</b> {item.roles?.hydraulic_stress?.evidence}</li>
+        <li><b>Citizen reports:</b> {item.roles?.citizen_reports?.evidence}</li>
+        <li><b>Impact/constraints:</b> {item.roles?.impact_constraints?.evidence}</li>
+      </ul></div>
+      <div className="section"><h4>Night flow vs 28-day baseline</h4><Spark points={item.roles?.temporal_nrw?.series||[]}/></div>
+      <div className="section"><h4>Alternatives considered</h4><ul className="alts"><li>Excavate now — not recommended before verification.</li><li>Defer — only if SLA/risk allow; human decides.</li><li>{item.next_step}</li></ul></div>
+      <div className="human"><b>Human decides.</b> Dispatch, excavation, billing/service/valve actions are never automatic. Suspected loss needs verification.</div>
+      <div className="section"><div className="copy-note"><h4 style={{margin:0}}>Bangla alert (evidence-bound)</h4><button onClick={copyAlert}>Copy</button></div><div className="small" style={{whiteSpace:'pre-wrap',marginTop:8,lineHeight:1.7}}>{item.bangla_alert}</div></div>
+      <CasePanel item={item} token={token} onChanged={onChanged} onRefresh={onRefresh} canAct={canAct} config={config}/>
+    </div>}
+  </div>;
+}
+function loadGoogleMaps(key) {
+  if (!key || window.google?.maps) return Promise.resolve();
+  if (window.__gmapsPromise) return window.__gmapsPromise;
+  window.__gmapsPromise = new Promise((resolve,reject)=>{
+    const s=document.createElement('script'); s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly`; s.async=true; s.defer=true;
+    s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+  });
+  return window.__gmapsPromise;
+}
+function GoogleMap({queue, apiKey, selectedId, setSelected}) {
+  const el=useRef(null);
+  useEffect(()=>{
+    if(!apiKey || !el.current) return;
+    let cancelled=false;
+    loadGoogleMaps(apiKey).then(()=>{
+      if(cancelled||!el.current) return;
+      const g=window.google.maps;
+      const map=new g.Map(el.current,{center:{lat:23.78,lng:90.4},zoom:12});
+      const bounds=new g.LatLngBounds();
+      queue.forEach(it=>{
+        if(it.centroid_lat==null||it.centroid_lon==null) return;
+        const pos={lat:it.centroid_lat,lng:it.centroid_lon};
+        const color=confClass(it.confidence)==='ok'?'#1b7f3a':confClass(it.confidence)==='warn'?'#b45309':'#b91c1c';
+        const m=new g.Marker({position:pos,map,title:`${it.dma_id} — ${it.dma_name}`,label:String(it.rank)});
+        m.addListener('click',()=>setSelected(it));
+        new g.Circle({strokeColor:color,strokeOpacity:.8,strokeWeight:1,fillColor:color,fillOpacity:.15,map,center:pos,radius:600+it.priority_score*400});
+        bounds.extend(pos);
+      });
+      if(!bounds.isEmpty()) map.fitBounds(bounds);
+    }).catch(()=>{});
+    return ()=>{cancelled=true;};
+  },[apiKey, queue, selectedId]);
+  return <div className="map" ref={el} />;
+}
+function MapView({queue, selected, setSelected, config, prefs}) {
+  const preferred = prefs?.map==='google' && config?.google_maps_enabled ? 'google' : (prefs?.map==='scores3d' ? 'scores3d' : 'schematic');
+  const [mode,setMode]=useState(preferred);
+  const [geo,setGeo]=useState(null);
+  useEffect(()=>{ apiJson('/api/map',{},localStorage.getItem('aq_token')||'').then(setGeo).catch(()=>{}); },[]);
+  useEffect(()=>{ if(prefs?.map && !(prefs.map==='google' && !config?.google_maps_enabled)) setMode(prefs.map); },[prefs?.map, config?.google_maps_enabled]);
+  const points=queue.map(it=>({...it,x:it.centroid_lon,y:it.centroid_lat})).filter(p=>p.x!=null&&p.y!=null);
+  const bounds = points.length ? {minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minY:Math.min(...points.map(p=>p.y)),maxY:Math.max(...points.map(p=>p.y))} : {minX:90.3,maxX:90.5,minY:23.7,maxY:23.9};
+  const px=p=>{const sx=(p.x-bounds.minX)/((bounds.maxX-bounds.minX)||1),sy=(bounds.maxY-p.y)/((bounds.maxY-bounds.minY)||1);return {cx:60+sx*760, cy:40+sy*440};};
+  return <div className="card panel">
+    <div className="pagehead"><div><h2>Map</h2><div className="muted">DMA priority · schematic by default; geographic tiles only when configured</div></div>
+      <div className="toolbar">
+        <button className={mode==='schematic'?'primary':''} onClick={()=>setMode('schematic')}>Schematic SVG</button>
+        <button className={mode==='scores3d'?'primary':''} onClick={()=>setMode('scores3d')}>3D score</button>
+        <button className={mode==='google'?'primary':''} disabled={!config?.google_maps_enabled} onClick={()=>setMode('google')}>Google Maps</button>
+      </div></div>
+    <div style={{margin:'10px 0',display:'flex',gap:14,flexWrap:'wrap',fontSize:12,color:'var(--muted)'}}>
+      <span><span className="chip ok">●</span> confidence high</span><span><span className="chip warn">●</span> medium</span><span><span className="chip risk">●</span> low</span><span>circle size = priority score</span><span>＋ critical site</span><span>{config?.google_maps_enabled?'Google Maps key configured':'offline schematic — no tiles'}</span>
+    </div>
+    {mode==='google' ? <GoogleMap queue={queue} apiKey={config.google_maps_api_key} selectedId={selected?.dma_id} setSelected={setSelected}/> : mode==='scores3d' ? <div className="stage3d">
+        {queue.map(q=><div key={q.dma_id} onClick={()=>setSelected(q)} style={{cursor:'pointer',display:'grid',placeItems:'end center',gap:8,flex:1,minWidth:64,height:'100%'}}>
+          <div className={`bar3d ${confClass(q.confidence)}`} style={{height:`${Math.max(8,q.priority_score*420)}px`}}><span className="bar3d-label">#{q.rank} {q.dma_id.replace('DMA-','')}<br/><span className="num">{q.priority_score.toFixed(2)}</span></span></div>
+        </div>)}
+      </div> :
+      <svg className="map" viewBox="0 0 880 520" role="img" aria-label="DMA schematic map">
+        <rect x="0" y="0" width="880" height="520" fill="var(--surface2)"/>
+        {(geo?.boundaries?.features||[]).slice(0,8).map((f,i)=>{
+          const ring=f.geometry?.coordinates?.[0]||[];
+          const pts=ring.map(([lon,lat])=>{const p=px({x:lon,y:lat});return `${p.cx.toFixed(0)},${p.cy.toFixed(0)}`;}).join(' ');
+          return <polygon key={i} points={pts} fill="var(--surface)" stroke="var(--line2)" strokeWidth="1.5"/>;
+        })}
+        {(geo?.critical_sites||[]).map((s,i)=>{const {cx,cy}=px({x:s.lon,y:s.lat}); if(!isFinite(cx)||!isFinite(cy)) return null; return <g key={s.site_id||i}><text x={cx} y={cy} textAnchor="middle" fontSize="13" fill="var(--muted)">＋</text><title>{s.name} · {s.site_type}</title></g>;})}
+        {points.map(p=>{const {cx,cy}=px(p); const r=12+(p.priority_score||0)*18; const c=confClass(p.confidence)==='ok'?'var(--ok)':confClass(p.confidence)==='warn'?'var(--warn)':'var(--risk)'; const isSel=selected?.dma_id===p.dma_id;
+          return <g key={p.dma_id} onClick={()=>setSelected(p)} style={{cursor:'pointer'}}>
+            <circle cx={cx} cy={cy} r={r} fill={c} fillOpacity={isSel?".3":".16"} stroke={c} strokeWidth={isSel?"3":"2"}/>
+            <circle cx={cx} cy={cy} r="4" fill={c}/>
+            <text x={cx} y={cy-r-6} textAnchor="middle" fontSize="11" fill="var(--ink)">#{p.rank} {p.dma_id.replace('DMA-','')}</text>
+            <text x={cx} y={cy+r+14} textAnchor="middle" fontSize="11" fill="var(--muted)">{p.priority_score?.toFixed(2)} · {confBand(p.confidence)}</text>
+          </g>;})}
+        <text x="20" y="505" fontSize="11" fill="var(--muted)">{(geo?.boundaries?.features||[]).length} polygon(s) known · north ↑ · schematic only — no exact geolocation claim</text>
+      </svg>}
+    {selected && <div className="panel" style={{marginTop:12,border:'1px solid var(--line)',borderRadius:10}}>
+      <h3>Selected — {selected.dma_id}</h3>
+      <div className="kv"><div className="box"><div className="k">Score</div><div className="v">{selected.priority_score?.toFixed(1)}</div></div>
+      <div className="box"><div className="k">Confidence</div><div className="v" style={{fontSize:16}}>{confBand(selected.confidence)} {selected.confidence?.toFixed(2)}</div></div>
+      <div className="box"><div className="k">Next step</div><div className="v" style={{fontSize:14}}>{selected.next_step}</div></div>
+      <div className="box"><div className="k">Owner</div><div className="v" style={{fontSize:14}}>{selected.case?.owner||'unassigned'}</div></div></div>
+    </div>}
+  </div>;
+}
+function CasesView({queue, token, onChanged, onRefresh, canAct, config}) {
+  const [cases,setCases]=useState([]);
+  const [sel,setSel]=useState(null);
+  const [owner,setOwner]=useState('unassigned');
+  const [notes,setNotes]=useState('');
+  const [resolution,setResolution]=useState('');
+  const [fmt,setFmt]=useState('json');
+  useEffect(()=>{apiJson('/api/cases',{},token).then(j=>{setCases(j.cases||[]); setSel(j.cases?.[0]||null);}).catch(e=>onChanged(e.message,true));},[token]);
+  useEffect(()=>{setOwner(sel?.owner||'unassigned'); setResolution('');},[sel?.case_id]);
+  const reload=async(keep)=>{ const j=await apiJson('/api/cases',{},token); setCases(j.cases||[]); setSel(j.cases.find(c=>c.case_id===keep)||j.cases?.[0]||null); };
+  const act=async(action)=>{
+    if(action==='close' && !resolution){ onChanged('Choose a resolution code before closing', true); return; }
+    try{
+      await apiJson(`/api/cases/${sel.case_id}/transition`,{method:'POST',body:JSON.stringify({action,owner,notes,resolution_code:action==='close'?resolution:null})},token);
+      setNotes(''); onChanged(`${action} recorded`); await reload(sel.case_id); if(onRefresh) onRefresh();
+    }catch(e){onChanged(e.message,true);}
+  };
+  const exportAudit=async()=>{
+    try{
+      const j=await apiJson(`/api/audit/export?fmt=${fmt}`,{},token);
+      const text=fmt==='json'?JSON.stringify(j,null,2):(j.raw||'');
+      const blob=new Blob([text],{type:fmt==='json'?'application/json':'text/csv'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`case_audit.${fmt}`; a.click();
+    }catch(e){onChanged(e.message,true);}
+  };
+  const steps=['open','assigned','acknowledged','in_progress','escalated','closed'];
+  return <div className="queue-layout">
+    <div className="card panel">
+      <h3>Cases</h3>
+      <div style={{maxHeight:620,overflow:'auto'}}>
+        <table><thead><tr><th>Case</th><th>DMA</th><th>Status</th><th>Owner</th></tr></thead><tbody>
+          {cases.map(c=><tr key={c.case_id} onClick={()=>setSel(c)} style={{cursor:'pointer',background:sel?.case_id===c.case_id?'var(--surface2)':''}}>
+            <td className="mono">{c.case_id}</td><td>{c.dma_id}</td><td><span className={`chip ${c.status==='closed'?'ok':c.status==='escalated'?'risk':''}`}>{c.status}</span></td><td>{c.owner}</td></tr>)}
+        </tbody></table>
+      </div>
+      <div className="toolbar" style={{marginTop:12}}>
+        <select value={fmt} onChange={e=>setFmt(e.target.value)} style={{width:100}}><option value="json">JSON</option><option value="csv">CSV</option></select>
+        <button onClick={exportAudit}>Export audit</button>
+      </div>
+    </div>
+    <div className="card detail">
+      {sel ? <>
+        <div className="detail-head"><div><div className="muted small">CASE WORKFLOW</div><h2>{sel.case_id} — {sel.dma_id}</h2></div><span className={`badge ${sel.status==='closed'?'ok':'warn'}`}>{sel.status}</span></div>
+        <div className="chips">{steps.map(s=><span key={s} className={`chip ${sel.status===s?'ok':''}`}>{s.replace('_',' ')}</span>)}</div>
+        <div className="kv"><div className="box"><div className="k">Owner</div><div className="v" style={{fontSize:15}}>{sel.owner}</div></div>
+          <div className="box"><div className="k">Opened</div><div className="v" style={{fontSize:13}}>{sel.created_at||'—'}</div></div>
+          <div className="box"><div className="k">Updated</div><div className="v" style={{fontSize:13}}>{sel.updated_at||'—'}</div></div>
+          <div className="box"><div className="k">Next step</div><div className="v" style={{fontSize:13}}>{queue.find(q=>`CASE-${q.dma_id}`===sel.case_id)?.next_step||'Review evidence'}</div></div></div>
+        <div className="section"><h4>Role actions</h4><div className="stack">
+          <label className="small">Owner/crew<input value={owner} onChange={e=>setOwner(e.target.value)} /></label>
+          <label className="small">Resolution code (required to close)<select value={resolution} onChange={e=>setResolution(e.target.value)}><option value="">— choose when closing —</option>{(config?.resolution_codes||['leak_repaired','false_positive','billing_artifact','no_fault_found','duplicate','other']).map(c=><option key={c} value={c}>{c.replaceAll('_',' ')}</option>)}</select></label>
+          <label className="small">Note<textarea value={notes} onChange={e=>setNotes(e.target.value)} /></label>
+          <div className="actions">{['assign','acknowledge','escalate','close'].map(a=><button key={a} className={a==='close'?'primary':''} disabled={!canAct(a)||sel.status==='closed'||(a==='close'&&!resolution)} onClick={()=>act(a)}>{a}</button>)}</div>
+          {!canAct('assign') && !canAct('acknowledge') && <div className="small muted">Read-only role: case actions require coordinator/crew_lead/admin per RBAC.</div>}
+        </div></div>
+        <div className="section"><h4>Audit trail — append-only</h4>
+          <table><thead><tr><th>#</th><th>When</th><th>Actor/owner</th><th>Action</th><th>From → to</th><th>Resolution</th><th>Note</th></tr></thead><tbody>
+            {(sel.audit||[]).slice().reverse().map((a,i)=><tr key={i}><td>{(sel.audit||[]).length-i}</td><td className="mono">{a.ts}</td><td>{a.owner}</td><td>{a.action}</td><td>{a.action} → {a.status}</td><td>{a.resolution_code||'—'}</td><td>{a.notes}</td></tr>)}
+          </tbody></table>
+          {!(sel.audit||[]).length && <div className="small muted" style={{padding:10}}>No transitions yet. A human must assign, acknowledge, escalate, or close with a resolution code.</div>}
+        </div>
+        {sel.status==='closed' && (sel.audit||[]).some(a=>a.resolution_code==='leak_repaired') && <div className="human"><b>Closed:</b> leak repaired (field-confirmed by crew).</div>}
+        <div className="human"><b>Caveat:</b> suspected loss only. Field confirmation and a human decision are required before any physical work.</div>
+      </> : <div className="muted">No case selected.</div>}
+    </div>
+  </div>;
+}
+function ReportsView({queue, token, onChanged}) {
+  const [reports,setReports]=useState([]);
+  const [meta,setMeta]=useState({raw:0,unique:0});
+  const [dma,setDma]=useState('DMA-DHN-003');
+  const item=queue.find(q=>q.dma_id===dma) || queue.find(q=>q.pattern?.includes('report')) || queue[0];
+  useEffect(()=>{apiJson(`/api/reports?dma_id=${encodeURIComponent(dma)}`,{},token).then(j=>{setReports(j.reports||[]);setMeta({raw:j.raw||0,unique:j.unique||0});}).catch(e=>onChanged(e.message,true));},[dma,token]);
+  const r3=item?.roles?.citizen_reports||{};
+  const channels=[...new Set(reports.map(r=>r.channel))];
+  const dupCount=reports.filter(r=>r.reading.startsWith('Duplicate')).length;
+  const ambiguous=reports.filter(r=>r.reading.startsWith('Ambiguous')).length;
+  return <div className="queue-layout">
+    <div className="card panel">
+      <div className="pagehead"><div><h2>Reports</h2><div className="muted">Report flood · deduplication · verification first</div></div>
+        <select value={dma} onChange={e=>setDma(e.target.value)} style={{width:'auto'}}>{queue.map(q=><option key={q.dma_id} value={q.dma_id}>{q.dma_id} — {q.dma_name}</option>)}</select></div>
+      <div className="kv" style={{gridTemplateColumns:'repeat(4,1fr)',marginTop:12}}>
+        <div className="box"><div className="k">Raw reports</div><div className="v">{meta.raw}</div></div>
+        <div className="box"><div className="k">Unique after dedup</div><div className="v">{meta.unique}</div></div>
+        <div className="box"><div className="k">Declared duplicates</div><div className="v">{dupCount}</div></div>
+        <div className="box"><div className="k">Ambiguous</div><div className="v">{ambiguous}</div></div>
+      </div>
+      <div className="metrics-strip" style={{marginTop:10}}>
+        <span className="metric">Raw → unique <b>{meta.raw} → {meta.unique}</b></span>
+        <span className="metric">Channels <b>{channels.join(', ')||'none'}</b></span>
+        <span className="metric">Role score <b>{r3.score?.toFixed(2)??'—'}</b></span>
+        <span className="metric">Duplicate ratio <b>{r3.dup_ratio!=null?`${Math.round(r3.dup_ratio*100)}%`:'—'}</b></span>
+      </div>
+      <div style={{marginTop:12,overflow:'auto'}}>
+        <table><thead><tr><th>#</th><th>UTC</th><th>Channel</th><th>Landmark</th><th>Text (redacted)</th><th>Reading</th></tr></thead><tbody>
+          {reports.map((r,i)=><tr key={r.report_id||i}><td>{i+1}</td><td className="mono">{r.ts}</td><td>{r.channel}</td><td>{r.landmark||'—'}</td><td>{r.text}</td><td><span className={`chip ${r.reading.startsWith('Duplicate')?'warn':r.reading.startsWith('Ambiguous')?'risk':'ok'}`}>{r.reading}</span></td></tr>)}
+        </tbody></table>
+        {!reports.length && <div className="muted small" style={{padding:12}}>No reports mapped to this DMA in the current replay.</div>}
+      </div>
+      <div className="small muted" style={{marginTop:10}}>Reports are “N reports (M unique)”, never households affected. Report text is PII-redacted. Ambiguous landmarks are not assigned to a DMA.</div>
+    </div>
+    <div className="card detail">
+      <div className="detail-head"><div><div className="muted small">FUSION VERDICT</div><h2>{item?.dma_id||'—'}</h2><div className="muted">{item?.pattern?.replaceAll('_',' ')}</div></div>
+        <div className="toolbar"><div className={`badge ${confClass(item?.confidence||0)}`}>{confBand(item?.confidence||0)} {item?.confidence?.toFixed(2)}</div><div className={`badge ${item?.review_required?'warn':'ok'}`}>{item?.review_required?'Verify first':'No review flag'}</div></div></div>
+      <div className="human"><strong>Next safe step:</strong> {item?.next_step}</div>
+      <div className="caveat"><strong>Rule F3:</strong> reports without SCADA corroboration are discounted; signals may disagree. Reports raise verification urgency, not leak certainty.</div>
+      <div className="section"><h4>Signals</h4><ul className="evidence">
+        <li>Night flow: {item?.roles?.temporal_nrw?.evidence||'—'}</li>
+        <li>Pressure: {item?.roles?.hydraulic_stress?.evidence||'—'}</li>
+        <li>Reports: {r3.evidence||'—'}</li>
+      </ul></div>
+      <div className="section"><h4>Scenario B — report flood</h4><div className="small muted">Replay B adds burst reports for this DMA. Declared duplicates collapse; ambiguous rows stay unassigned. Raw and unique counts above come from the same dedup path used by ranking.</div></div>
+      <div className="section"><h4>Verify-first checklist</h4><ul className="alts"><li>Confirm landmark and DMA mapping with a human review.</li><li>Corroborate with pressure/night-flow evidence where available.</li><li>If evidence disagrees, keep confidence low and record the caveat.</li><li>Acoustic survey is recommended before excavation; no auto-dispatch.</li></ul></div>
+    </div>
+  </div>;
+}
+function SystemView({data, queue, token, onChanged, onRefresh, prefs, setPrefs, me, canScenario, canFault, config}) {
+  const [sys,setSys]=useState(null);
+  const [resp,setResp]=useState(null);
+  const [rejects,setRejects]=useState([]);
+  const [users,setUsers]=useState([]);
+  const [busy,setBusy]=useState('');
+  const [lang,setLang]=useState(prefs.lang||'en');
+  const [theme,setTheme]=useState(prefs.theme||'light');
+  const [density,setDensity]=useState(prefs.density||'comfortable');
+  const [mapMode,setMapMode]=useState(prefs.map||'schematic');
+  const load=()=>Promise.all([
+    apiJson('/api/system',{},token), apiJson('/api/resilience/roles',{},token), apiJson('/api/ingest/rejected',{},token),
+    me?.role==='admin'?apiJson('/api/auth/users',{},token):Promise.resolve({users:[]})
+  ]).then(([a,b,c,d])=>{setSys(a);setResp(b);setRejects(c.log||[]);setUsers(d.users||[]);}).catch(e=>onChanged(e.message,true));
+  useEffect(()=>{ load(); },[token, me?.role]);
+  const savePrefs=async patch=>{
+    const next={...prefs,...patch}; setPrefs(next);
+    try{await apiJson('/api/prefs',{method:'PUT',body:JSON.stringify({prefs:next})},token);}catch(e){onChanged(e.message,true);}
+  };
+  const replay=async s=>{setBusy(s);try{const j=await apiJson(`/api/scenarios/${s}/replay`,{method:'POST'},token); onChanged(`Scenario ${s.toUpperCase()} replayed`); await load(); if(onRefresh) onRefresh(j);}catch(e){onChanged(e.message,true);}finally{setBusy('');}};
+  const reset=async()=>{setBusy('reset');try{await apiJson('/api/scenarios/reset',{method:'POST'},token); onChanged('Baseline restored'); await load(); if(onRefresh) onRefresh();}catch(e){onChanged(e.message,true);}finally{setBusy('');}};
+  const toggle=async r=>{try{const j=await apiJson(`/api/resilience/toggle-role/${r}`,{method:'POST'},token); onChanged(`Role ${r} ${j.disabled_roles.includes(r)?'failed (review required)':'recovered'}`); await load(); if(onRefresh) onRefresh();}catch(e){onChanged(e.message,true);}};
+  const invalidTest=async()=>{setBusy('invalid');try{const j=await apiJson('/api/ingest/test-invalid',{method:'POST'},token); onChanged(`Invalid ingest: ${j.accepted} accepted, ${j.rejected} rejected`); await load();}catch(e){onChanged(e.message,true);}finally{setBusy('');}};
+  const setRole=async(username,role)=>{try{await apiJson(`/api/auth/users/${encodeURIComponent(username)}/role?role=${encodeURIComponent(role)}`,{method:'PUT'},token); onChanged(`${username} is now ${role}`); await load();}catch(e){onChanged(e.message,true);}};
+  const services=[
+    {name:'API', ok:sys?.status==='ok', note:'FastAPI · /healthz'},
+    {name:'INGEST', ok:true, note:'strict schema · rejects logged'},
+    {name:'TEMPORAL', ok:!data?.disabled_roles?.includes('temporal_nrw'), note:'night-flow / NRW'},
+    {name:'HYDRAULIC', ok:!data?.disabled_roles?.includes('hydraulic_stress'), note:'pressure / work orders'},
+    {name:'REPORTS', ok:!data?.disabled_roles?.includes('citizen_reports'), note:'dedup / landmark map'},
+    {name:'IMPACT', ok:!data?.disabled_roles?.includes('impact_constraints'), note:'sites / constraints'},
+    {name:'FUSION', ok:!data?.disabled_roles?.includes('fusion'), note:'policy weights · fallback'},
+    {name:'DATABASE', ok:true, note:'SQLite · append-only audit'},
+  ];
+  return <div className="stack">
+    <div className="strip">
+      <div className="card stat"><div className="label">Policy</div><div className="value" style={{fontSize:20}}>{data?.policy_version}</div><div className="small muted">fusion-policy-v2.1.0</div></div>
+      <div className="card stat"><div className="label">Feeds</div><div className="value" style={{fontSize:20}}>{(sys?.sensors||[]).filter(s=>s.status==='live').length}/{(sys?.sensors||[]).length||0} live</div><div className="small muted">pressure feed status</div></div>
+      <div className="card stat"><div className="label">Rejects</div><div className="value">{rejects.length}</div><div className="small muted">invalid ingest · logged with reason</div></div>
+      <div className="card stat"><div className="label">Cases</div><div className="value">{sys?.case_count ?? queue.length}</div><div className="small muted">human-owned · audit</div></div>
+    </div>
+    <div className="queue-layout">
+      <div className="card panel">
+        <h3>Component health</h3>
+        <div className="roles">{services.map(s=><div className="role" key={s.name}><div className="rt"><span>{s.name}</span><span className={`badge ${s.ok?'ok':'risk'}`}>{s.ok?'● up':'● gap'}</span></div><div className="small muted">{s.note}</div></div>)}</div>
+        <h3 style={{marginTop:18}}>Crew capacity</h3>
+        <table><thead><tr><th>Crew</th><th>Type</th><th>Status</th><th>Zone</th><th>Max jobs</th></tr></thead><tbody>
+          {(data?.capacity?.crews||[]).map(c=><tr key={c.crew_id}><td className="mono">{c.crew_id}</td><td>{c.crew_type}</td><td><span className={`chip ${c.status==='available'?'ok':c.status==='busy'?'warn':''}`}>{c.status}</span></td><td>{c.zone_code}</td><td>{c.max_jobs_per_shift}</td></tr>)}
+        </tbody></table>
+        <h3 style={{marginTop:18}}>Feed status</h3>
+        <table><thead><tr><th>Sensor</th><th>DMA</th><th>Status</th><th>Last live</th><th>Age</th></tr></thead><tbody>
+          {(sys?.sensors||[]).map(s=><tr key={s.sensor_id||s.dma_id}><td className="mono">{s.sensor_id||'—'}</td><td>{s.dma_id}</td><td><span className={`chip ${s.status==='live'?'ok':'warn'}`}>{s.status}</span></td><td className="mono">{s.last_live_at||'—'}</td><td>{ageLabel(s.delay_minutes)}</td></tr>)}
+        </tbody></table>
+        <h3 style={{marginTop:18}}>Ingest log — invalid ingest</h3>
+        <div className="toolbar"><div className="small muted">accepted 0 · rejected {rejects.length} · queue unchanged</div><button onClick={invalidTest} disabled={busy==='invalid'}>{busy==='invalid'?'Running…':'Run invalid-ingest test'}</button></div>
+        <table><thead><tr><th>Row</th><th>DMA</th><th>Reason(s)</th><th>Logged</th></tr></thead><tbody>
+          {rejects.map((r,i)=><tr key={i}><td className="mono">#{r.row_index ?? i}</td><td className="mono">{r.dma_id||'—'}</td><td className="mono">{(r.errors||[r.reason]).filter(Boolean).join(' · ')}</td><td className="mono">{r.logged_at||'—'}</td></tr>)}
+        </tbody></table>
+        {!rejects.length && <div className="small muted" style={{padding:10}}>No rejected rows in this session. Run the test to show 6/6 invalid rows rejected and logged.</div>}
+      </div>
+      <div className="stack">
+        <div className="card panel"><h3>Versions</h3><div className="small">app {data?.app_version||'1.0.0'} · policy {data?.policy_version} · 4 roles + Policy Fusion · 28 d generated + observed rows labelled.<br/>As of {data?.reference_now_utc} · local +6. No wall-clock staleness.</div></div>
+        <div className="card panel"><h3>Scenarios</h3><div className="toolbar">{['a','b','c','d','e'].map(s=><button key={s} className={(data?.active_scenarios||[]).includes(s)?'primary':''} disabled={!canScenario||!!busy} onClick={()=>replay(s)}>{busy===s?'…':s.toUpperCase()}</button>)}<button className="warn" disabled={!canScenario||!!busy} onClick={reset}>Reset</button></div>
+          <div className="small muted" style={{marginTop:8}}>Active: {(data?.active_scenarios||[]).join(', ')||'none'} · B = report flood · C = stale pressure.</div>
+          {!canScenario && <div className="small muted" style={{marginTop:6}}>Replay requires coordinator or admin.</div>}</div>
+        <div className="card panel"><h3>Resilience switches</h3><div className="toolbar">{['temporal_nrw','hydraulic_stress','citizen_reports','fusion'].map(r=><button key={r} className="warn" disabled={!canFault} onClick={()=>toggle(r)}>{(resp?.disabled||[]).includes(r)?'Recover':'Fail'} {r}</button>)}</div>
+          <div className="small muted" style={{marginTop:8}}>Disabled: {(resp?.disabled||[]).join(', ')||'none'} · a failed role never takes the platform down; fallback flags manual review.</div>
+          {!canFault && <div className="small muted" style={{marginTop:6}}>Fault switches require admin.</div>}</div>
+        <div className="card panel"><h3>Customization</h3>
+          <div className="stack">
+            <label className="small">Language<div className="toolbar"><button className={lang==='en'?'primary':''} onClick={()=>{setLang('en');savePrefs({lang:'en'});}}>EN</button><button className={lang==='bn'?'primary':''} onClick={()=>{setLang('bn');savePrefs({lang:'bn'});}}>বাংলা</button></div></label>
+            <label className="small">Theme<div className="toolbar"><button className={theme==='light'?'primary':''} onClick={()=>{setTheme('light');savePrefs({theme:'light'});}}>Light</button><button className={theme==='dark'?'primary':''} onClick={()=>{setTheme('dark');savePrefs({theme:'dark'});}}>Dark</button></div></label>
+            <label className="small">Density<div className="toolbar"><button className={density==='comfortable'?'primary':''} onClick={()=>{setDensity('comfortable');savePrefs({density:'comfortable'});}}>Comfortable</button><button className={density==='compact'?'primary':''} onClick={()=>{setDensity('compact');savePrefs({density:'compact'});}}>Compact</button></div></label>
+            <label className="small">Default map<div className="toolbar"><button className={mapMode==='schematic'?'primary':''} onClick={()=>{setMapMode('schematic');savePrefs({map:'schematic'});}}>Schematic SVG</button><button className={mapMode==='scores3d'?'primary':''} onClick={()=>{setMapMode('scores3d');savePrefs({map:'scores3d'});}}>3D score</button><button className={mapMode==='google'?'primary':''} disabled={!config?.google_maps_enabled} onClick={()=>{setMapMode('google');savePrefs({map:'google'});}}>Google Maps</button></div></label>
+          </div>
+          <div className="small muted" style={{marginTop:10}}>Signed in as {me?.username||'—'} ({me?.role||'—'}) · <a href="/public">Public</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/customize">Customization</a></div>
+        </div>
+        {me?.role==='admin' && <div className="card panel"><h3>Users & roles (admin)</h3>
+          <div className="small muted" style={{marginBottom:8}}>Self-registration is viewer-only. Assign accountable roles here. Case actions are audited under the human owner.</div>
+          <div className="admin-grid">{users.map(u=><div className="box" key={u.username} style={{padding:10,border:'1px solid var(--line)',borderRadius:8}}>
+            <div className="small"><b>{u.username}</b></div>
+            <label className="small" style={{marginTop:6}}>Role<select value={u.role} onChange={e=>setRole(u.username,e.target.value)}>{['viewer','analyst','crew_lead','coordinator','admin'].map(r=><option key={r} value={r}>{r}</option>)}</select></label>
+          </div>)}</div>
+          {!users.length && <div className="small muted">No users loaded.</div>}
+        </div>}
+        <div className="card panel"><h3>Observability</h3><div className="small">Links: <a href="/healthz">/healthz</a> · <a href="/readyz">/readyz</a> · <a href="/metrics">/metrics</a> · <a href="/api/version">/api/version</a> · <a href="/api/public/summary">/api/public/summary</a></div>
+          <div className="small muted" style={{marginTop:6}}>JSON logs · PII redacted · no auto-dispatch · human-owned cases.</div></div>
+      </div>
+    </div>
+  </div>;
+}
+function App(){
+  const [token,setToken]=useState(()=>localStorage.getItem('aq_token')||'');
+  const [me,setMe]=useState(null);
+  const [config,setConfig]=useState(null);
+  const [data,setData]=useState(null);
+  const [selected,setSelected]=useState(null);
+  const [view,setView]=useState('queue');
+  const [toast,setToast]=useState({text:'',bad:false});
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [scenarioBusy,setScenarioBusy]=useState('');
+  const [prefs,setPrefs]=useState(()=>{try{return JSON.parse(localStorage.getItem('aq_prefs')||'{}')}catch{return{}}});
+  UI_LANG = prefs.lang || 'en';
+  const flash=(text,bad=false)=>{setToast({text,bad});setTimeout(()=>setToast({text:'',bad:false}),4200);};
+  const canAct=(action)=>{
+    const role=me?.role;
+    if(role==='admin') return true;
+    if(role==='coordinator') return ['assign','acknowledge','escalate','close'].includes(action);
+    if(role==='crew_lead') return ['acknowledge','escalate','close'].includes(action);
+    return false;
+  };
+  const canScenario = me?.role==='admin' || me?.role==='coordinator';
+  const canFault = me?.role==='admin';
+  const savePrefs = async patch => {
+    const next={...prefs,...patch}; setPrefs(next);
+    try { if(token) await apiJson('/api/prefs',{method:'PUT',body:JSON.stringify({prefs:next})},token); }
+    catch(e){ flash(e.message,true); }
+  };
+  const fetchData=()=>{
+    setLoading(true); setError('');
+    return apiJson('/api/queue',{},token).then(j=>{
+      setData(j);
+      setSelected(prev=>prev? (j.queue.find(q=>q.dma_id===prev.dma_id)||j.queue[0]) : j.queue[0]);
+      return j;
+    }).catch(e=>{
+      if(e.status===401){setToken('');localStorage.removeItem('aq_token');}
+      else {setError(e.message); flash(e.message,true);}
+    }).finally(()=>setLoading(false));
+  };
+  useEffect(()=>{apiJson('/api/config').then(setConfig).catch(()=>{});},[]);
+  useEffect(()=>{
+    if(!token){setMe(null);setData(null);return;}
+    apiJson('/api/auth/me',{},token).then(j=>{
+      setMe(j.user);
+      if(j.prefs && Object.keys(j.prefs).length) setPrefs(prev=>({...prev,...j.prefs}));
+    }).catch(()=>{setToken('');localStorage.removeItem('aq_token');});
+    fetchData();
+  },[token]);
+  useEffect(()=>{
+    document.documentElement.dataset.theme=prefs.theme||'light';
+    document.documentElement.style.setProperty('--row-scale',prefs.density==='compact'?'0.78':'1');
+    localStorage.setItem('aq_prefs',JSON.stringify(prefs));
+  },[prefs]);
+  useEffect(()=>{
+    const onKey=e=>{
+      if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const n=Number(e.key);
+      if(n>=1&&n<=5){setView(VIEWS[n-1].id);e.preventDefault();}
+      if(e.key==='m'){setView('map');e.preventDefault();}
+      if(e.key==='s'){setView('system');e.preventDefault();}
+      if(e.key==='q'){setView('queue');e.preventDefault();}
+    };
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[]);
+  const onAuth=j=>{
+    setToken(j.token); localStorage.setItem('aq_token',j.token);
+    if(j.user?.role==='admin' && j.bootstrap_admin) flash('First account created as admin. You own the deployment.');
+    else flash(`Signed in as ${j.user.username} (${j.user.role})`);
+  };
+  const logout=()=>{setToken('');localStorage.removeItem('aq_token');setMe(null);setData(null);setError('');flash('Signed out');};
+  const runScenario=async s=>{
+    setScenarioBusy(s);
+    try{await apiJson(`/api/scenarios/${s}/replay`,{method:'POST'},token); flash(`Scenario ${s.toUpperCase()} replayed`); await fetchData();}
+    catch(e){flash(e.message,true);} finally{setScenarioBusy('');}
+  };
+  const resetScenario=async()=>{
+    setScenarioBusy('reset');
+    try{await apiJson('/api/scenarios/reset',{method:'POST'},token); flash('Baseline restored'); await fetchData();}
+    catch(e){flash(e.message,true);} finally{setScenarioBusy('');}
+  };
+  if(!token) return <><Login onAuth={onAuth} config={config}/>{toast.text&&<div className="toast">{toast.text}</div>}</>;
+  const degraded=(data?.degraded_count||0)>0;
+  const capacity=data?.capacity||{crews_available:0,jobs_capacity:0,crews_total:0};
+  const active=(data?.active_scenarios||[]);
+  return <div className="app">
+    <aside className="sidebar">
+      <div className="brand"><div className="logo">◉</div><h1>AquaWatch</h1></div>
+      <nav className="nav">{VIEWS.map(v=><button key={v.id} className={view===v.id?'active':''} onClick={()=>setView(v.id)} title={`${v.label} · key ${v.n}`}><span className="n">{v.n}</span><span>{t(v.label,{queue:'কিউ',map:'মানচিত্র',cases:'কেস',reports:'রিপোর্ট',system:'সিস্টেম'}[v.id])}</span></button>)}</nav>
+      <div className="sidefoot">
+        <div>V1.0 · SYNTHETIC DATA</div>
+        <div style={{marginTop:6}}>{t('No auto-dispatch','কোনো অটো-ডিসপ্যাচ নেই')}</div>
+        <div style={{marginTop:6}}>{t('Acting as','ভূমিকা')}: <b>{me?.role||'—'}</b></div>
+        <div style={{marginTop:6}}><a href="/public">{t('Public pages','পাবলিক পেজ')}</a></div>
+      </div>
+    </aside>
+    <div className="main">
+      <header className="topbar">
+        <div>
+          <div className="crumb">{t('Water Loss Command — Dhaka','ওয়াটার লস কমান্ড — ঢাকা')}</div>
+          <div className="small muted" style={{marginTop:3}}>{t('Decision support for suspected loss · humans decide','সন্দেহভাজন লসের সিদ্ধান্ত সহায়তা · সিদ্ধান্ত মানুষ নেয়')}</div>
+        </div>
+        <div className="topright">
+          <span className="mono">{t('AS OF','হালনাগাদ')} {data?.reference_now_utc||'—'} · 00:00 +06</span>
+          <span className={`pill`}><span className={`dot ${degraded?'warn':'ok'}`}/> {t('FEEDS','ফিড')} {degraded?t('DEGRADED','অবনমিত'):t('LIVE','লাইভ')}</span>
+          <span className="pill">{t('Acting as','ভূমিকা')} {me?.username||'—'} · {me?.role||'—'}</span>
+          <span className="mono">{t('POLICY','নীতি')} {data?.policy_version||'—'} · {t('FUSION ON','ফিউশন চালু')} · {t('AUTO-DISPATCH OFF','অটো-ডিসপ্যাচ বন্ধ')}</span>
+          <span className="lang-switch"><button className={(prefs.lang||'en')==='en'?'on':''} onClick={()=>savePrefs({lang:'en'})}>EN</button><button className={prefs.lang==='bn'?'on':''} onClick={()=>savePrefs({lang:'bn'})}>বাংলা</button></span>
+          <button onClick={fetchData} disabled={loading}>{loading?'…':t('Refresh','রিফ্রেশ')}</button><button onClick={logout}>{t('Sign out','সাইন আউট')}</button>
+        </div>
+      </header>
+      <main className="content">
+        {error && <div className="errorbar"><b>{t('Request failed','অনুরোধ ব্যর্থ')}:</b> {error} <button className="link" onClick={()=>setError('')}>dismiss</button></div>}
+        <div className="strip">
+          <div className="card stat"><div className="label">{t('Crews available','ক্রু উপলব্ধ')}</div><div className="value">{capacity.crews_available}<span className="small muted" style={{fontSize:14}}> / {capacity.crews_total}</span></div><div className="small muted">{t('jobs capacity','কাজের ধারণক্ষমতা')}: {capacity.jobs_capacity}</div></div>
+          <div className="card stat"><div className="label">{t('Queue','কিউ')}</div><div className="value">{data?.queue?.length||0}</div><div className="small muted">{t('DMAs ranked','ডিএমএ র‍্যাঙ্ক')}</div></div>
+          <div className="card stat"><div className="label">{t('Degraded','অবনমিত')}</div><div className="value">{data?.degraded_count||0}</div><div className="small muted">{t('confidence capped','কনফিডেন্স সীমিত')}</div></div>
+          <div className="card stat"><div className="label">{t('Review required','পর্যালোচনা প্রয়োজন')}</div><div className="value">{data?.review_required_count||0}</div><div className="small muted">{t('human review','মানুষের পর্যালোচনা')}</div></div>
+        </div>
+        {canScenario && <div className="scenario-bar">
+          <span className="small muted">{t('Demo replay','ডেমো রিপ্লে')}:</span>
+          {['a','b','c','d','e'].map(s=><button key={s} className={active.includes(s)?'active':''} disabled={!!scenarioBusy} onClick={()=>runScenario(s)}>{scenarioBusy===s?'…':s.toUpperCase()}</button>)}
+          <button className="warn" disabled={!!scenarioBusy} onClick={resetScenario}>{scenarioBusy==='reset'?'…':t('Reset','রিসেট')}</button>
+          <span className="small muted">{t('Active','সক্রিয়')}: {active.join(', ').toUpperCase()||'—'} · B {t('report flood','রিপোর্ট Flood')} · C {t('stale pressure','বাসি প্রেশার')}</span>
+        </div>}
+        {degraded && <div className="banner"><strong>{t('Degraded — pressure data stale or offline.','অবনমিত — প্রেশার ডেটা বাসি বা অফলাইন।')}</strong> {t('Ranks use last good data. Confidence capped; affected rows show data age and frozen time.','র্যাঙ্ক শেষ ভালো ডেটা ব্যবহার করে। কনফিডেন্স সীমিত; আক্রান্ত সারিতে ডেটার বয়স ও ফ্রোজেন সময় দেখানো হয়।')}</div>}
+        {(data?.queue||[]).some(q=>q.fallback_ranker) && <div className="banner"><strong>Fallback ranker active.</strong> Simplified ranking; manual review on every item.</div>}
+        {loading && !data && <div className="stack"><div className="skeleton" style={{height:40}}></div><div className="skeleton" style={{height:56}}></div><div className="skeleton" style={{height:56}}></div></div>}
+        {view==='queue' && <QueueView queue={data?.queue||[]} selected={selected} setSelected={setSelected} token={token} onChanged={flash} onRefresh={fetchData} canAct={canAct} config={config}/>}
+        {view==='map' && <MapView queue={data?.queue||[]} selected={selected} setSelected={setSelected} config={config} prefs={prefs}/>}
+        {view==='cases' && <CasesView queue={data?.queue||[]} token={token} onChanged={flash} onRefresh={fetchData} canAct={canAct} config={config}/>}
+        {view==='reports' && <ReportsView queue={data?.queue||[]} token={token} onChanged={flash}/>}
+        {view==='system' && <SystemView data={data} queue={data?.queue||[]} token={token} onChanged={flash} onRefresh={fetchData} prefs={prefs} setPrefs={setPrefs} me={me} canScenario={canScenario} canFault={canFault} config={config}/>}
+      </main>
+    </div>
+    {toast.text&&<div className="toast" style={{background:toast.bad?'var(--risk)':'var(--ink)'}}>{toast.text}</div>}
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
